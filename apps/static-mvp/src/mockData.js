@@ -29,7 +29,7 @@ window.mockData = {
 
   productJourney: {
     promise: 'OpenClaw turns messy product and agent ideas into governed builder-ready handoff packets.',
-    audience: 'Product operators, builders, reviewers, and Point-level approvers who need clearer scope before execution.',
+    audience: 'Product operators, builders, reviewers, and Point-level approvers (the project owner who signs off on gated decisions) who need clearer scope before execution.',
     tutorialSteps: [
       {
         title: 'Initialize project',
@@ -37,7 +37,7 @@ window.mockData = {
       },
       {
         title: 'Shape SpecGraph in Workbench',
-        detail: 'Select objects, inspect hierarchy, focus blockers, and keep evidence connected to decisions.',
+        detail: 'Select objects, inspect hierarchy, focus blockers, and keep evidence connected to decisions — the linked object map from requirements down to tasks.',
       },
       {
         title: 'Resolve blockers and preview handoff',
@@ -115,7 +115,7 @@ window.mockData = {
     guidedChat: [
       'What outcome should this review packet support?',
       'Which evidence is public, attached, and safe to reference?',
-      'Which decision needs Point lock before handoff?',
+      'Which decision needs project-owner Point lock before handoff?',
     ],
     selectedContextPreview: [
       'Composite listing policy summary',
@@ -568,8 +568,8 @@ window.mockData = {
     },
     {
       id: 'template-codex-handoff',
-      name: 'Codex Handoff',
-    description: 'Collects bounded workspace scope, protected boundaries, acceptance criteria, and readiness checks.',
+      name: 'Builder handoff (Codex preview)',
+      description: 'Collects bounded workspace scope, protected boundaries, acceptance criteria, and readiness checks for handoff to a builder agent such as Codex.',
       fieldIds: ['objective', 'protected-surfaces', 'acceptance-criteria', 'validation-method'],
     },
   ],
@@ -1215,7 +1215,7 @@ window.mockData = {
       inputs: ['Draft build spec', 'Advisory findings'],
       outputs: ['Preview state'],
       guardrails: ['No real generation', 'No external assets'],
-      trace: ['page: UI / HTML Viewer', 'coverage: spec fields'],
+      trace: ['page: Preview — UI / HTML Viewer', 'coverage: spec fields'],
       requirements: ['Preview boundary is clear', 'Coverage gaps remain visible'],
       evidence: ['Preview frame'],
       review: ['Preview requires completed acceptance criteria'],
@@ -1248,7 +1248,7 @@ window.mockData = {
       trace: ['page: Decisions', 'decision: D-005'],
       requirements: ['Point choice recorded', 'Deferred choices continue to block handoff'],
       evidence: ['Decision D-005 status'],
-      review: ['Codex handoff gating remains unresolved'],
+      review: ['Builder handoff gating remains unresolved'],
       handoff: ['All blocking Decisions must be locked or deferred before handoff can be prepared'],
     },
     {
@@ -1309,7 +1309,7 @@ window.mockData = {
       trace: ['page: handoff manifest', 'gate: appState.handoffReady'],
       requirements: ['Spec validated', 'Decisions locked', 'Evidence reviewed', 'Review items acknowledged'],
       evidence: ['Handoff manifest preview'],
-      review: ['Codex Handoff Review: not ready'],
+      review: ['Builder handoff review (Codex preview): not ready'],
       handoff: ['Prepare handoff explains blockers until all local readiness checks pass'],
     },
   ],
@@ -1441,7 +1441,7 @@ window.mockData = {
     name: 'context -> governed spec -> decision/evidence gate -> handoff preview',
     status: 'blocked',
     summary: 'Primary workflow for turning selected context into a governed spec and a gated handoff preview.',
-    currentCheckpoint: 'D-005 Codex handoff gating',
+    currentCheckpoint: 'D-005 builder handoff gating',
     stages: [
       {
         id: 'source-context-stage',
@@ -1468,7 +1468,7 @@ window.mockData = {
         linkedNodeId: 'node-6',
         status: 'waiting',
         evidenceIds: ['locked-decision', 'validation-readiness'],
-        summary: 'D-005 is the governance checkpoint for Codex handoff readiness.',
+        summary: 'D-005 is the governance checkpoint for builder handoff readiness, including a Codex preview when used.',
       },
       {
         id: 'handoff-preview',
@@ -1566,7 +1566,7 @@ window.mockData = {
   assistantTranscript: [
     {
       speaker: 'user',
-      text: 'Use the selected context to prepare a governed spec and a gated Codex handoff preview.',
+      text: 'Use the selected context to prepare a governed spec and a gated builder handoff preview for a builder agent such as Codex.',
     },
     {
       speaker: 'assistant',
@@ -1586,7 +1586,7 @@ window.mockData = {
     objective: 'Align selected context into a governed spec and a D-005-gated handoff preview.',
     gate: {
       decision_id: 'D-005',
-      name: 'Codex handoff gating',
+      name: 'Builder handoff gating',
       checkpoint: 'Governance checkpoint before the handoff preview can be marked ready.',
       status: 'needs-lock',
     },
@@ -1607,7 +1607,7 @@ window.mockData = {
     required_work: [
       'Show selected context and protected exclusions on Workbench',
       'Show governed spec fields and acceptance-criteria readiness on Spec Builder',
-      'Show D-005 as the Codex handoff governance checkpoint',
+      'Show D-005 as the builder handoff governance checkpoint',
       'Show context, spec, decision, validation, and preview evidence links',
       'Keep the handoff preview local-only',
     ],
@@ -1874,7 +1874,7 @@ window.mockData = {
     },
     {
       id: 'review-codex',
-      name: 'Codex Handoff Review',
+      name: 'Builder handoff review (Codex preview)',
       verdict: 'Not ready',
       severity: 'high',
       findings: 3,
@@ -1966,8 +1966,8 @@ window.mockData = {
     },
     {
       id: 'D-005',
-      title: 'Codex handoff gating',
-      description: 'Governance checkpoint for when the Codex handoff preview can be marked ready.',
+      title: 'Builder handoff gating',
+      description: 'Governance checkpoint for when handoff to a builder agent (e.g., Codex) can be previewed locally.',
       status: 'needs-lock',
       options: ['Gated until ready', 'Hold unavailable'],
       selectedOption: null,
@@ -2054,7 +2054,7 @@ window.mockData = {
       notes: '',
     },
     {
-      name: 'Codex handoff',
+      name: 'Builder handoff (Codex preview)',
       allowed: true,
       reviewGate: 'Gated until ready',
       notes: '',

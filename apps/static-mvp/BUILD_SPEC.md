@@ -7,14 +7,14 @@ This build specification outlines the decisions, scope and acceptance criteria u
 - **Selected Context placement** – Docked on the Workbench and collapsible elsewhere.
 - **Spec Builder access** – Available both as a tab in the Workbench inspector and as a focused page.
 - **Review action language** – Use “Validate” or “Start review checks”; avoid unsafe execution-style verbs on buttons and actions.
-- **Preview naming** – The left nav and inspector tab are labelled “Preview”. The page header reads “UI / HTML Viewer”.
+- **Preview naming** – The left nav and inspector tab are labelled “Preview”. The page header reads “Preview — UI / HTML Viewer”.
 - **Templates** – A set of 10 controlled templates is provided in the Spec Builder.
 - **Top bar** – Brand is shortened to OpenClaw, the governed workflow studio label is secondary, workflow state is shown as Concept → Workbench → Spec → Review → Preview → Handoff, and the active artifact ID sits in a compact right-side badge.
 - **Left rail** – Includes compact progress, workflow grouping and governance grouping while preserving the twelve approved page labels and route keys.
 - **Governance strip** – Compact single-row status strip shown on all high-risk pages except Home, preserving the meanings external/runtime side effects blocked, repo writes unavailable in app, artifact drafting allowed and dynamic UI spec first.
 - **Home page** – Shows operational status cards, a full-width pipeline banner, recent activity and next safe actions instead of a generic dashboard.
 - **Deferred pages** – Architecture Map, Golden Scenarios and Feedback & Revisions are deferred to Phase 1.5 and are not part of this MVP.
-- **Codex handoff** – Visible but gated. Handoff actions remain blocked from the final preview-ready state until `appState.handoffReady` is true; blocked clicks explain the readiness gate and route to Preview.
+- **Builder handoff** – Visible but gated. Handoff actions remain blocked from the final preview-ready state until `appState.handoffReady` is true; blocked clicks explain the readiness gate and route to Preview. Codex is referenced only as an example builder agent.
 - **Workbench scenario lenses** – The Workbench is a lens/editor over SpecGraph. The default `guided_flow` lens is backed by the whole-board spatial canvas with fixed mock positions, zoom, pan, fit, reset and a context dock. `lineage_impact_map`, `control_plane` and `code_review_lens` remain secondary scenario lenses.
 - **Technology stack** – Plain HTML, CSS and vanilla JavaScript. No frameworks, no packages, no backend, no API calls and no authentication.
 - **Typography assets** – Local bundled fonts only: Rajdhani, Outfit and Fira Code under `assets/fonts`, each with its OFL license file. No CDN font loading is permitted at runtime.
@@ -56,7 +56,7 @@ The following rules govern all interactions in the MVP:
 - **Secrets:** Excluded. Protected items (runtime state, secrets, repo write authority) are excluded from the AI context.
 - **External actions:** Blocked. There are no external API calls or service integrations.
 - **Review agents:** Inspect only. Review checks produce suggestions but cannot modify state.
-- **Codex handoff:** Gated. Users cannot reach the final handoff preview-ready state until all fields are completed and decisions resolved.
+- **Builder handoff:** Gated. Users cannot reach the final handoff preview-ready state until all global handoff fields are completed and decisions resolved.
 
 ## Status ontology
 
@@ -92,7 +92,7 @@ Refer to the `QA_CHECKLIST.md` file for detailed acceptance criteria. At a high 
 4. The Workbench is SpecGraph-first with a default `guided_flow` spatial board, zoom/pan controls, node selection, context dock, object-type and Selected Context popovers, visual connectors, workflow-operator cards, scenario-lens controls, and a manually opened node configuration/debug inspector.
 5. The Spec Builder clearly shows templates, fields, statuses and gating for handoff.
 6. Review runs are labelled inspect‑only and provide mock findings.
-7. The preview is static and labelled “UI / HTML Viewer”.
+7. The preview is static and labelled “Preview — UI / HTML Viewer”.
 8. Decisions page displays locked and unresolved decisions with options to lock or defer.
 9. Trace and evidence show source–target links and missing-trace warnings.
 10. Rules and scope make safety rules explicit.

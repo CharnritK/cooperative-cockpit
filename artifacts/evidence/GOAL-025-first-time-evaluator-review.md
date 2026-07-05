@@ -256,8 +256,8 @@ Structured preflight evidence:
   "source_snapshot": {
     "evidence_path": "artifacts/evidence/GOAL-025-first-time-evaluator-review.md",
     "local_index_path": "apps/static-mvp/index.html",
-    "local_index_sha256": "2e77b0fcc04b9db2317c1999edfadcb1ae66f97ca0c1a005849d7a3dda952079",
-    "static_app_tree_sha256": "sha256:7109d8ff0aab84122925f885479bd910d486c9735d3e226d383c0b748cff9c39"
+    "local_index_sha256": "55add85ce1a26e7ef75a796b301b4f286170a68763b0ad0e103d3877438e029c",
+    "static_app_tree_sha256": "sha256:e485cdcf01dc04a3238164bdc7f7757a09834b8b810cd698b964b9e7c8427e24"
   },
   "boundary": {
     "product_acceptance": false,
@@ -483,6 +483,18 @@ Finding classification:
 Recommendation:
 R2 decision:
 ```
+
+## Fable 5 Advisory Cleanup Follow-Up
+
+Boundary: this is AI advisory follow-up only. It does not satisfy R1 human evaluator acceptance, product acceptance, public demo approval, deployment approval, or milestone closeout.
+
+- Addressed Fable P1 navigation findings by adding `aria-label` and `title` to all twelve static nav items and by exposing hover/focus text labels on the narrow icon rail.
+- Addressed first-contact vocabulary findings by defining `SpecGraph` on the Landing tutorial, clarifying `Point-level approvers` as project-owner sign-off stakeholders, defining `Point lock` on the Decisions page, and reframing `Codex handoff` as builder handoff with Codex only as an example builder agent.
+- Addressed the inconsistent validation action by routing Workbench `Validate artifacts locally` through the same local validation gate as Spec Builder `Validate artifacts`.
+- Addressed P2 readiness-copy issues by hiding the readiness chip and rail progress on Landing/Demo Entry, changing the Preview header to `Preview — UI / HTML Viewer`, and labeling draft Spec coverage rows as non-gating with an explicit coverage caption.
+- Added v1 smoke coverage for nav labels/tooltips, pre-demo readiness hiding, narrow rail hover label exposure, Landing micro-hint/SpecGraph definition, Preview title, and Workbench validation clearing the shared local validation gate.
+- Removed the generated Fable `.claude/launch.json` preview-server config from the worktree; it pointed at a temp scratchpad and is not part of the repo contract.
+- Refreshed the pending-human preflight source snapshot after the static app changes: `apps/static-mvp/index.html` SHA-256 `55add85ce1a26e7ef75a796b301b4f286170a68763b0ad0e103d3877438e029c`; static app tree `sha256:e485cdcf01dc04a3238164bdc7f7757a09834b8b810cd698b964b9e7c8427e24`.
 
 ## Current Classification
 

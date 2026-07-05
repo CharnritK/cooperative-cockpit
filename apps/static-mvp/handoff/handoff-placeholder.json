@@ -27,7 +27,7 @@
   "required_work": [
     "Show selected context and protected exclusions on Workbench",
     "Show governed spec fields and acceptance-criteria readiness on Spec Builder",
-    "Show D-005 as the Codex handoff governance checkpoint",
+    "Show D-005 as the builder handoff governance checkpoint",
     "Show context, spec, decision, validation and placeholder evidence links",
     "Keep the handoff preview static and mock-only"
   ],
@@ -97,7 +97,7 @@
     },
     {
       "id": "D-005",
-      "title": "Codex handoff gating",
+      "title": "Builder handoff gating",
       "status": "needs-lock",
       "chosenOption": null,
       "requiresPointLock": true,
@@ -207,7 +207,7 @@
       "findings": 2
     },
     {
-      "name": "Codex Handoff Review",
+      "name": "Builder handoff review (Codex preview)",
       "verdict": "Not ready",
       "findings": 3
     }

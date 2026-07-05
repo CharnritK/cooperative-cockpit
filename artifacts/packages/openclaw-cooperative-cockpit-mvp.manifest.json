@@ -8,6 +8,6 @@
   "related_task_id": "GOAL-002",
   "source_file": "artifacts/archive/handoffs/openclaw-static-mvp-lego-pack-v0.1.zip",
   "storage_path": "apps/static-mvp/",
-  "checksum": "sha256:7109d8ff0aab84122925f885479bd910d486c9735d3e226d383c0b748cff9c39",
-  "notes": "Checksum refreshed during the 2026-06-20 GOAL-025 readiness guardrail cleanup after the active static MVP UI, docs, and handoff metadata were aligned to no external/runtime side effects with browser-local, non-persistent UI state allowed, after Workbench macro status labels were clarified to show unresolved/open readiness instead of unavailable surfaces, and after the app.js cache-busting query was refreshed for Browser parity. artifact_id remains the historical package provenance ID from the original assimilation; the active rendered static MVP artifact shown in the app is COCKPIT-MVP-021. Derived from sorted sha256 sums of all files under apps/static-mvp/."
+  "checksum": "sha256:e485cdcf01dc04a3238164bdc7f7757a09834b8b810cd698b964b9e7c8427e24",
+  "notes": "Checksum refreshed during the 2026-07-06 GOAL-025 Fable 5 advisory cleanup after the active static MVP UI, docs, and handoff metadata were aligned for nav accessibility labels/tooltips, narrow rail label exposure, first-contact vocabulary clarification, shared Workbench/Spec Builder local validation behavior, pre-demo readiness-chip hiding, Preview naming, and non-gating Spec coverage labels. This is advisory-readiness cleanup only; R1 human evaluator acceptance remains pending. artifact_id remains the historical package provenance ID from the original assimilation; the active rendered static MVP artifact shown in the app is COCKPIT-MVP-021. Derived from sorted sha256 sums of all files under apps/static-mvp/."
 }

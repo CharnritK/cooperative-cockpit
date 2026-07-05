@@ -606,6 +606,12 @@
   margin-top: 12px;
 }
 
+.quick-actions-hint {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
 .workbench-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2653,6 +2659,17 @@
   background: color-mix(in srgb, var(--color-amber) 8%, #ffffff);
   border: 1px solid color-mix(in srgb, var(--color-amber) 22%, #ffffff);
   border-radius: 6px;
+}
+
+.local-validation-panel small,
+.coverage-caption {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.coverage-caption {
+  margin: 4px 0 10px;
 }
 
 .utility-tray {

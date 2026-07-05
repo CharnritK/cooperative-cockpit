@@ -7,7 +7,7 @@ const staticMvpUrl = pathToFileURL(path.resolve(process.cwd(), "apps/static-mvp/
 const routeExpectations = [
   {
     key: "landing",
-    texts: ["OpenClaw Cooperative Cockpit", "Continue to local demo", "governed builder-ready handoff packets"],
+    texts: ["OpenClaw Cooperative Cockpit", "Continue to local demo", "First time here? Start with the local demo.", "the linked object map from requirements down to tasks"],
   },
   {
     key: "demo-entry",
@@ -39,7 +39,7 @@ const routeExpectations = [
   },
   {
     key: "preview",
-    texts: ["UI / HTML Viewer", "Static local preview", "View gated preview"],
+    texts: ["Preview — UI / HTML Viewer", "Static local preview", "View gated preview"],
   },
   {
     key: "decisions",
@@ -170,7 +170,7 @@ test.describe("static MVP v1 smoke", () => {
 
     await handoffButton.click();
 
-    await expect(page.locator("#main-content")).toContainText("UI / HTML Viewer");
+    await expect(page.locator("#main-content")).toContainText("Preview — UI / HTML Viewer");
     await expect(page.locator("#main-content")).toContainText("Open readiness items");
     await expect(page.locator(".toast-container")).toContainText("Handoff is gated");
     await expect.poll(async () => page.evaluate(() => window.appState.handoffReady)).toBe(false);
@@ -182,7 +182,7 @@ test.describe("static MVP v1 smoke", () => {
 
     await prepareHandoffButton.click();
 
-    await expect(page.locator("#main-content")).toContainText("UI / HTML Viewer");
+    await expect(page.locator("#main-content")).toContainText("Preview — UI / HTML Viewer");
     await expect(page.locator("#main-content")).toContainText("Open readiness items");
     await expect(page.locator(".toast-container")).toContainText("Handoff is gated");
     await expect.poll(async () => page.evaluate(() => window.appState.handoffReady)).toBe(false);
@@ -229,7 +229,7 @@ test.describe("static MVP v1 smoke", () => {
 
     await page.locator('.top-right [data-action="handoff"]').click();
 
-    await expect(page.locator("#main-content")).toContainText("UI / HTML Viewer");
+    await expect(page.locator("#main-content")).toContainText("Preview — UI / HTML Viewer");
     await expect(page.locator("#main-content")).toContainText("Static local preview / COCKPIT-MVP-021");
     await expect(page.locator("#main-content")).toContainText("Ready locally");
     await expect(page.locator("#main-content")).toContainText("No open readiness items");
@@ -238,6 +238,90 @@ test.describe("static MVP v1 smoke", () => {
     await expect(page.locator("#main-content")).not.toContainText("Product acceptance status: accepted");
     await expect.poll(async () => page.evaluate(() => window.appState.handoffReady)).toBe(true);
     expect(remoteRequests).toEqual([]);
+  });
+
+  test("Fable advisory UI guardrails stay visible and accessible", async ({ page }) => {
+    await page.goto(staticMvpUrl);
+    await page.waitForFunction(() => typeof window.navigate === "function" && Boolean(window.appState));
+
+    const expectedNavLabels = {
+      landing: "Landing",
+      "demo-entry": "Demo Entry",
+      "project-hub": "Project Hub",
+      "project-init": "Initialize",
+      home: "Home",
+      workbench: "Workbench",
+      "spec-builder": "Spec Builder",
+      "review-runs": "Review Runs",
+      preview: "Preview",
+      decisions: "Decisions",
+      trace: "Trace & Evidence",
+      rules: "Rules & Scope",
+    };
+
+    const navMeta = await page.locator(".nav-item[data-page]").evaluateAll((items) => (
+      items.map((item) => ({
+        page: item.dataset.page,
+        label: item.getAttribute("aria-label"),
+        title: item.getAttribute("title"),
+      }))
+    ));
+    for (const item of navMeta) {
+      expect(item.label).toBe(expectedNavLabels[item.page]);
+      expect(item.title).toBe(expectedNavLabels[item.page]);
+    }
+
+    await expect(page.locator('.top-right [data-action="checklist"]')).toBeHidden();
+    await expect(page.locator(".rail-progress")).toBeHidden();
+
+    await page.evaluate(() => window.navigate("demo-entry"));
+    await expect(page.locator('.top-right [data-action="checklist"]')).toBeHidden();
+    await expect(page.locator(".rail-progress")).toBeHidden();
+
+    await page.evaluate(() => window.navigate("project-hub"));
+    await expect(page.locator('.top-right [data-action="checklist"]')).toBeVisible();
+
+    await page.setViewportSize({ width: 720, height: 820 });
+    await page.evaluate(() => window.navigate("workbench"));
+    await page.locator('.nav-item[data-page="workbench"]').focus();
+    await expect.poll(async () => page.locator('.nav-item[data-page="workbench"] span:not(.nav-icon)').evaluate((element) => (
+      Number(window.getComputedStyle(element).opacity)
+    ))).toBeGreaterThan(0.9);
+  });
+
+  test("Workbench validation clears the same local validation gate as Spec Builder", async ({ page }) => {
+    await page.goto(staticMvpUrl);
+    await page.waitForFunction(() => typeof window.navigate === "function" && Boolean(window.appState));
+    await page.evaluate(() => {
+      window.appState.specFields.forEach((field) => {
+        if (["acceptance-criteria", "validation-method"].includes(field.id)) {
+          field.value = field.value || field.suggestion || "Local static answer";
+          field.status = "locked";
+        }
+      });
+      window.appState.decisions.forEach((decision) => {
+        decision.status = "locked";
+        decision.chosenOption = decision.chosenOption || decision.options?.[0] || "locked";
+      });
+      window.appState.evidenceItems.forEach((item) => {
+        if (item.requiredForHandoff) item.status = "attached";
+      });
+      window.appState.evidenceReviewed = true;
+      window.appState.reviewBlockersAcknowledged = true;
+      window.appState.specValidated = false;
+      window.updateHandoffReadiness();
+      window.navigate("workbench");
+    });
+
+    await expect.poll(async () => page.evaluate(() => window.getReadinessSummary().validationBlocked)).toBe(true);
+    await expect.poll(async () => page.evaluate(() => window.appState.handoffReady)).toBe(false);
+
+    await page.getByRole("button", { name: "Validate artifacts locally" }).click();
+
+    await expect(page.locator(".toast-container")).toContainText("spec artifacts validated locally");
+    await expect.poll(async () => page.evaluate(() => window.appState.specValidated)).toBe(true);
+    await expect.poll(async () => page.evaluate(() => window.appState.handoffReady)).toBe(true);
+    await expect(page.locator('.top-right [data-action="handoff"]')).toHaveAttribute("data-gate-state", "ready");
   });
 
   test("workbench space controls expand the canvas and remain scoped to Workbench", async ({ page }, testInfo) => {

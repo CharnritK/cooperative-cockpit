@@ -197,7 +197,8 @@ ol {
   background: #eef2f7;
 }
 
-.hidden {
+.hidden,
+[hidden] {
   display: none !important;
 }
 

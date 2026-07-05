@@ -78,6 +78,22 @@ const TOAST_DURATION = 3500;
 const DEFAULT_SPEC_TEMPLATE_ID = 'template-product-spec';
 const DEFAULT_SPEC_FIELD_IDS = ['objective', 'layout-regions', 'interaction-states', 'protected-surfaces', 'acceptance-criteria', 'validation-method'];
 const GLOBAL_HANDOFF_GATE_FIELD_IDS = ['acceptance-criteria', 'validation-method'];
+const ONBOARDING_PAGES = new Set(['landing', 'demo-entry', 'project-hub', 'project-init']);
+const PRE_PROJECT_READINESS_PAGES = new Set(['landing', 'demo-entry']);
+const NAV_LABEL_BY_PAGE = {
+  landing: 'Landing',
+  'demo-entry': 'Demo Entry',
+  'project-hub': 'Project Hub',
+  'project-init': 'Initialize',
+  home: 'Home',
+  workbench: 'Workbench',
+  'spec-builder': 'Spec Builder',
+  'review-runs': 'Review Runs',
+  preview: 'Preview',
+  decisions: 'Decisions',
+  trace: 'Trace & Evidence',
+  rules: 'Rules & Scope',
+};
 
 document.addEventListener('DOMContentLoaded', () => {
   window.appState.specValidated = Boolean(window.appState.specValidated);
@@ -85,6 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.appState.selectedSpecTemplateId = selectedSpecTemplateId;
   window.appState.specDraft.templateId = selectedSpecTemplateId;
 
+  enhanceNavigationAccessibility();
   document.querySelectorAll('.nav-item').forEach((item) => {
     item.addEventListener('click', () => navigateFromItem(item));
     item.addEventListener('keydown', (event) => {
@@ -107,6 +124,15 @@ document.addEventListener('DOMContentLoaded', () => {
 function navigateFromItem(item) {
   const page = item.dataset.page;
   if (page) window.navigate(page);
+}
+
+function enhanceNavigationAccessibility() {
+  document.querySelectorAll('.nav-item[data-page]').forEach((item) => {
+    const label = NAV_LABEL_BY_PAGE[item.dataset.page] || (item.textContent || '').trim();
+    if (!label) return;
+    item.setAttribute('aria-label', label);
+    item.setAttribute('title', label);
+  });
 }
 
 function icon(name, extraClass = '') {
@@ -351,6 +377,10 @@ function getActiveSpecFields() {
   ]);
 }
 
+function getGateBlockingSpecFields() {
+  return getGlobalHandoffGateFields().filter((field) => ['ai-suggested', 'missing', 'needs-answer', 'needs-lock'].includes(field.status));
+}
+
 function getMissingEvidenceFields() {
   return getActiveSpecFields().filter((field) => {
     const hasTraceLink = window.appState.traceLinks.some((link) => link.target === field.id);
@@ -372,7 +402,7 @@ function getReviewBlockers() {
 }
 
 function getReadinessSummary() {
-  const unresolvedSpecFields = getActiveSpecFields().filter((field) => ['ai-suggested', 'missing', 'needs-answer', 'needs-lock'].includes(field.status));
+  const unresolvedSpecFields = getGateBlockingSpecFields();
   const pendingDecisions = window.appState.decisions.filter((decision) => decision.status === 'needs-lock');
   const validationBlocked = !Boolean(window.appState.specValidated);
   const missingEvidenceFields = getMissingEvidenceFields().map((field) => ({
@@ -408,7 +438,7 @@ function getReadinessSummary() {
 }
 
 function getReadinessProgress(readiness = getReadinessSummary()) {
-  const specFields = getActiveSpecFields() || [];
+  const specFields = getGlobalHandoffGateFields() || [];
   const decisions = window.appState.decisions || [];
   const requiredEvidence = (window.appState.evidenceItems || []).filter((item) => item.requiredForHandoff);
   const missingFieldIds = new Set(readiness.missingEvidenceFields.map((item) => item.id.replace(/^field-/, '')));
@@ -436,7 +466,7 @@ function updateHandoffReadiness() {
 }
 
 function getPreviewSyncStatus(readiness = getReadinessSummary()) {
-  const hasUnlockedFields = getActiveSpecFields().some((field) => field.status !== 'locked');
+  const hasUnlockedFields = getGlobalHandoffGateFields().some((field) => field.status !== 'locked');
   if (readiness.ready) {
     return { status: 'validated', label: 'Up to date' };
   }
@@ -449,11 +479,18 @@ function getPreviewSyncStatus(readiness = getReadinessSummary()) {
 function getSpecCoverageRows(readiness = getReadinessSummary()) {
   const fieldsMissingEvidence = new Set(readiness.missingEvidenceFields.map((item) => item.id.replace(/^field-/, '')));
   return getActiveSpecFields().map((field) => {
+    const isGlobalGate = isGlobalHandoffGateField(field);
+    if (field.status === 'draft') {
+      return { field, label: 'Draft (not gating)' };
+    }
     if (field.status !== 'locked') {
-      return { field, label: 'Incomplete' };
+      return { field, label: isGlobalGate ? 'Incomplete (gating)' : 'Needs answer (not gating)' };
     }
     if (fieldsMissingEvidence.has(field.id)) {
-      return { field, label: 'Missing evidence' };
+      return { field, label: isGlobalGate ? 'Missing evidence (gating)' : 'Missing evidence (not gating)' };
+    }
+    if (!isGlobalGate) {
+      return { field, label: readiness.ready ? 'Covered' : 'Covered (not gating)' };
     }
     return { field, label: readiness.ready ? 'Covered' : 'Gated by readiness' };
   });
@@ -493,6 +530,33 @@ function markSpecValidationStale(summary = 'Spec validation needs a local refres
   updateHandoffReadiness();
 }
 
+function validateSpecArtifactsLocally({ source = 'spec-builder', node = null } = {}) {
+  const unresolved = getGateBlockingSpecFields();
+  if (unresolved.length) {
+    const fieldNames = unresolved.map((field) => field.name).join(', ');
+    const workbenchHint = source === 'workbench'
+      ? ' Open Spec Builder > Global handoff gates, then run Validate artifacts.'
+      : '';
+    window.appState.lastLocalValidation = `Local validation is waiting on global handoff field(s): ${fieldNames}.${workbenchHint}`;
+    showToast('Validation is waiting on unresolved global handoff fields. No artifacts were generated.', 'warning');
+    updateHandoffReadiness();
+    return false;
+  }
+
+  window.appState.specValidated = true;
+  refreshDerivedEvidenceState();
+  updateHandoffReadiness();
+  const readiness = getReadinessSummary();
+  const subject = source === 'workbench' && node
+    ? `Selected artifact ${node.id} checked; spec artifacts validated locally`
+    : 'Specification validated locally';
+  window.appState.lastLocalValidation = readiness.handoffBlockers.length
+    ? `${subject}. Handoff remains gated by ${readiness.handoffBlockers.length} readiness item(s).`
+    : `${subject}. Handoff preview is ready.`;
+  showToast(window.appState.lastLocalValidation, readiness.handoffBlockers.length ? 'warning' : 'success');
+  return true;
+}
+
 function markDecisionEvidenceStale(decisionId) {
   if (decisionId !== 'D-005') {
     updateHandoffReadiness();
@@ -522,11 +586,18 @@ function syncShellState(page) {
     shell.classList.toggle('workbench-max-canvas', isWorkbench && spaceState.maxCanvas);
   }
 
-  const projectOpen = !['landing', 'demo-entry', 'project-hub', 'project-init'].includes(page);
+  const projectOpen = !ONBOARDING_PAGES.has(page);
+  const preProjectReadiness = PRE_PROJECT_READINESS_PAGES.has(page);
   document.querySelectorAll('[data-onboarding-nav]').forEach((item) => {
     item.hidden = projectOpen;
     item.setAttribute('aria-hidden', String(projectOpen));
   });
+
+  const railProgress = document.querySelector('.rail-progress');
+  if (railProgress) {
+    railProgress.hidden = preProjectReadiness;
+    railProgress.setAttribute('aria-hidden', String(preProjectReadiness));
+  }
 
   const stagePill = document.getElementById('workflow-stage-pill');
   const stageLabel = document.getElementById('workflow-stage-label');
@@ -578,8 +649,12 @@ function syncShellState(page) {
   }
   const readinessButton = document.querySelector('.top-right .action-btn[data-action="checklist"]');
   if (readinessButton) {
+    readinessButton.hidden = preProjectReadiness;
+    readinessButton.setAttribute('aria-hidden', String(preProjectReadiness));
     readinessButton.classList.toggle('is-ready', readiness.ready);
-    readinessButton.title = readiness.ready ? 'Local readiness checklist is clear' : `${readiness.handoffBlockers.length} open readiness item(s)`;
+    readinessButton.title = preProjectReadiness
+      ? 'Readiness items appear after opening the local demo'
+      : readiness.ready ? 'Local readiness checklist is clear' : `${readiness.handoffBlockers.length} open readiness item(s)`;
   }
 }
 
@@ -732,6 +807,7 @@ function renderLanding(container) {
         <button class="action-btn action-primary" type="button" id="continue-local-demo">${icon('arrow')}Continue to local demo</button>
         <button class="action-btn" type="button" id="open-existing-home">${icon('home')}Open current cockpit home</button>
       </div>
+      <p class="quick-actions-hint">First time here? Start with the local demo.</p>
     </div>
     <div class="journey-hero-panel" aria-label="Three step local tutorial">
       <h3>Three-step local tutorial</h3>
@@ -747,11 +823,11 @@ function renderLanding(container) {
   const proof = createElement('section', 'journey-card-grid');
   proof.innerHTML = `<article class="journey-card">
       <h3>What it is</h3>
-      <p>A local governed workflow studio for context intake, SpecGraph shaping, review evidence, decisions, and handoff readiness.</p>
+      <p>A local governed workflow studio for context intake, SpecGraph object mapping, review evidence, decisions, and handoff readiness.</p>
     </article>
     <article class="journey-card">
       <h3>Who it helps</h3>
-      <p>First-time evaluators, builder/product operators, reviewers, and Point-level approvers who need scope clarity before execution.</p>
+      <p>First-time evaluators, builder/product operators, reviewers, and Point-level approvers (the project owner who signs off on gated decisions) who need scope clarity before execution.</p>
     </article>
     <article class="journey-card">
       <h3>What stays blocked</h3>
@@ -2915,7 +2991,8 @@ function renderUtilityTray(selectedNode) {
       <section class="selected-evidence-panel local-validation-panel">
         <h4>Local validation note</h4>
         <p>${window.appState.lastLocalValidation || 'No local validation action has been recorded in this browser session.'}</p>
-        <button class="action-btn" type="button" id="validate-selected-node" ${selectedNode ? '' : 'disabled'}>${icon('review')}Validate selected artifact locally</button>
+        <small>Uses the same local validation gate as Spec Builder once Global handoff gate fields are locked.</small>
+        <button class="action-btn" type="button" id="validate-selected-node" ${selectedNode ? '' : 'disabled'}>${icon('review')}Validate artifacts locally</button>
       </section>`;
     tray.appendChild(body);
   }
@@ -2950,9 +3027,7 @@ function renderUtilityTray(selectedNode) {
   if (validateSelected) {
     validateSelected.addEventListener('click', () => {
       const node = getSelectedNode();
-      window.appState.lastLocalValidation = node
-        ? `${node.id} ${node.title || node.label} checked locally. No runtime, external service, or repository action occurred.`
-        : 'No node selected for local validation.';
+      validateSpecArtifactsLocally({ source: 'workbench', node });
       window.renderPage('workbench');
     });
   }
@@ -3312,14 +3387,14 @@ function renderSpecReadinessPanel() {
   panel.innerHTML = `<div class="handoff-preview-head">
       <div>
         <h3>Governed spec readiness</h3>
-        <p>Spec fields feed D-005 and the handoff preview. Missing acceptance criteria keeps readiness waiting.</p>
+        <p>Global handoff gate fields feed D-005 and the handoff preview. Draft template fields remain visible but do not block readiness.</p>
       </div>
       ${renderStatusChip(readiness.unresolvedSpecFields.length ? 'blocked' : 'ready', readiness.unresolvedSpecFields.length ? `${readiness.unresolvedSpecFields.length} unresolved` : 'Fields clear')}
     </div>
     <div class="readiness-grid">
       ${renderReadinessTile('Acceptance criteria', acceptance && acceptance.status === 'missing' ? 1 : 0, acceptance && acceptance.status === 'missing' ? [acceptance.suggestion] : ['Acceptance criteria present'], acceptance && acceptance.status !== 'missing')}
       ${renderReadinessTile('Validation state', readiness.validationBlocked ? 1 : 0, [readiness.validationBlocked ? (validation ? validation.summary : 'No validation result recorded') : 'Spec validation confirmed locally'], !readiness.validationBlocked)}
-      ${renderReadinessTile('D-005 gate', readiness.pendingDecisions.filter((decision) => decision.id === 'D-005').length, ['Codex handoff gating checkpoint'], false)}
+      ${renderReadinessTile('D-005 gate', readiness.pendingDecisions.filter((decision) => decision.id === 'D-005').length, ['Builder handoff checkpoint (e.g., Codex preview)'], false)}
     </div>`;
   return panel;
 }
@@ -3475,7 +3550,7 @@ function renderSpecBuilder(container) {
 
   const missing = hasUnresolvedSpecFields();
   const validationBlock = createElement('section', missing ? 'warning-banner spec-validation-block' : 'success-banner spec-validation-block');
-  validationBlock.innerHTML = `${icon(missing ? 'warning' : 'check')}${missing ? 'Required fields still need answers before local validation can clear.' : 'Required fields are resolved. Run local validation before preparing handoff.'}${window.appState.lastLocalValidation ? `<span>${window.appState.lastLocalValidation}</span>` : ''}`;
+  validationBlock.innerHTML = `${icon(missing ? 'warning' : 'check')}${missing ? 'Global handoff gate fields still need answers before local validation can clear.' : 'Global handoff gate fields are resolved. Run local validation before preparing handoff.'}${window.appState.lastLocalValidation ? `<span>${window.appState.lastLocalValidation}</span>` : ''}`;
   container.appendChild(validationBlock);
 
   const table = createElement('table', 'field-table');
@@ -3499,23 +3574,8 @@ function renderSpecBuilder(container) {
   btnValidate.type = 'button';
   btnValidate.innerHTML = `${icon('review')}Validate artifacts`;
   btnValidate.addEventListener('click', () => {
-    if (hasUnresolvedSpecFields()) {
-      window.appState.lastLocalValidation = 'Spec validation is waiting until all required fields are resolved.';
-      showToast('Validation is waiting on unresolved local fields. No artifacts were generated.', 'warning');
-      window.renderPage('spec-builder');
-    } else {
-      window.appState.specValidated = true;
-      refreshDerivedEvidenceState();
-      updateHandoffReadiness();
-      const readiness = getReadinessSummary();
-      if (readiness.handoffBlockers.length) {
-        window.appState.lastLocalValidation = `Specification validated locally. Handoff remains gated by ${readiness.handoffBlockers.length} readiness item(s).`;
-      } else {
-        window.appState.lastLocalValidation = 'Specification validated locally. Handoff preview is ready.';
-      }
-      showToast(window.appState.lastLocalValidation, readiness.handoffBlockers.length ? 'warning' : 'success');
-      window.renderPage('spec-builder');
-    }
+    validateSpecArtifactsLocally({ source: 'spec-builder' });
+    window.renderPage('spec-builder');
   });
   actions.appendChild(btnValidate);
 
@@ -3547,7 +3607,7 @@ function renderFieldStatus(field) {
 }
 
 function hasUnresolvedSpecFields() {
-  return getActiveSpecFields().some((field) => ['ai-suggested', 'missing', 'needs-answer', 'needs-lock'].includes(field.status));
+  return getGateBlockingSpecFields().length > 0;
 }
 
 function hasPendingDecisions() {
@@ -3671,7 +3731,7 @@ function renderPreview(container) {
   showGovernance(true);
   renderPageHeader(container, {
     kicker: 'Preview',
-    title: 'UI / HTML Viewer',
+    title: 'Preview — UI / HTML Viewer',
     subtitle: 'Inspect the artifact shell and compare visible coverage against the current specification state.',
   });
 
@@ -3709,7 +3769,7 @@ function renderPreview(container) {
   });
   main.appendChild(viewportToggle);
   const checklist = createElement('section', 'panel');
-  checklist.innerHTML = '<h3>Spec coverage</h3>';
+  checklist.innerHTML = '<h3>Spec coverage</h3><p class="coverage-caption">Only Global handoff gate fields block readiness. Draft template rows are shown for review coverage.</p>';
   const ul = createElement('ul');
   getSpecCoverageRows(readiness).forEach((row) => {
     ul.appendChild(createElement('li', '', `${row.field.name}: ${row.label}`));
@@ -3745,7 +3805,7 @@ function renderDecisions(container) {
   renderPageHeader(container, {
     kicker: 'Point locks',
     title: 'Decisions',
-    subtitle: 'Operational lock list for D-005 and related cockpit approval points.',
+    subtitle: 'Operational lock list for D-005 and related cockpit approval points. Point lock means project-owner sign-off inside this local preview.',
     className: 'governance-header',
   });
 
@@ -3764,7 +3824,7 @@ function renderDecisions(container) {
         </div>
         ${renderStatusChip(d005.status === 'locked' ? 'locked' : 'needs-lock', d005.status === 'locked' ? 'Locked' : 'Needs Point lock')}
       </div>
-      <div class="static-notice">This decision only gates the handoff preview. It does not approve live Codex work, repository changes, deployment, connectors, or runtime workflow work.</div>`;
+      <div class="static-notice">This decision only gates the handoff preview for handoff to a builder agent (e.g., Codex). It does not approve live builder work, repository changes, deployment, connectors, or runtime workflow work.</div>`;
     container.appendChild(checkpoint);
   }
 
@@ -3978,7 +4038,7 @@ function getRuleEnforcement(ruleName) {
     Secrets: ['workbench', 'Protected exclusions'],
     'External actions': ['rules', 'Scope rules'],
     'Review agents': ['review-runs', 'Review Runs'],
-    'Codex handoff': ['decisions', 'D-005'],
+    'Builder handoff (Codex preview)': ['decisions', 'D-005'],
   };
   return map[ruleName] || ['rules', 'Rules'];
 }
@@ -4041,7 +4101,7 @@ function renderRules(container) {
   ps.innerHTML = `<h3>Protected surfaces</h3><p>${window.appState.protected.map((p) => p.label).join(', ')}</p>`;
   summaries.appendChild(ps);
   const gateSummary = createElement('section', 'panel');
-  gateSummary.innerHTML = '<h3>Review Gate Summary</h3><p>External/runtime side effects are blocked; browser-local UI state is non-persistent; repository changes stay outside this workspace; secret and external actions are excluded; agents can inspect only; Codex handoff is gated until ready.</p>';
+  gateSummary.innerHTML = '<h3>Review Gate Summary</h3><p>External/runtime side effects are blocked; browser-local UI state is non-persistent; repository changes stay outside this workspace; secret and external actions are excluded; agents can inspect only; builder handoff is gated until ready.</p>';
   summaries.appendChild(gateSummary);
   container.appendChild(summaries);
 }
