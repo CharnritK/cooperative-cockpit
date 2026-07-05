@@ -127,6 +127,30 @@ test('classifies pending human evaluator evidence without treating not accepted 
   assert(result.messages.some((message) => message.includes('human evaluator acceptance is pending')));
 });
 
+test('parses structured preflight JSON with CRLF markdown fences', () => {
+  const result = evaluateV1Readiness({
+    evidence: [
+      '- Status: prepared / human evaluator pending / run packet ready.',
+      '- Human acceptance: not recorded.',
+      '- Product acceptance status: not accepted by this evidence.',
+      '| R1 acceptance | Blocked on external evidence | No real no-hints 2-minute human evaluator pass has been recorded. |',
+      'Canonical R1 in-app-browser target: `http://127.0.0.1:4174/?fresh=r1-human-evaluator`',
+      'Helper output explicitly includes `preflight_only: true`, `acceptance_gate_satisfied: false`, `human_evaluator_result: pending`, `do_not_start_timer_if_failed: true`, and the warning that automation does not satisfy R1 human evaluator acceptance.',
+      '`npm run evaluator:v1-session`: passed against the live canonical target; output reported `target_status: pass`, `repo_match: pass`, `rendered_start_status: pass`, `rendered_start_route: landing`, and still `human_evaluator_result: pending`.',
+      'Expected fields: `preflight_only: true`, `acceptance_gate_satisfied: false`, `human_evaluator_result: pending`, `target_status: pass`, `repo_match: pass`, `rendered_start_status: pass`, and `rendered_start_route: landing`.',
+      structuredPreflightBlock().replace(/\n/g, '\r\n'),
+      '## Facilitator Script For Real Evaluator Pass',
+      '## Copy-Paste Session Recording Worksheet',
+      '## Current Classification',
+    ].join('\r\n'),
+    tasks: '| GOAL-025 | Prepared / human evaluator pending |',
+  });
+
+  assert.equal(result.status, 'pending-human-evaluator');
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.errors.length, 0);
+});
+
 test('strict acceptance mode fails while human evaluator evidence is still pending', () => {
   const result = evaluateV1Readiness({
     evidence: [

@@ -246,7 +246,7 @@ function valueAt(object, pathParts) {
 
 function extractJsonCodeBlocks(text) {
   const blocks = [];
-  const pattern = /(^|\n)```json[^\n]*\n([\s\S]*?)\n```(?=\n|$)/gi;
+  const pattern = /(^|\r?\n)```json[^\r\n]*\r?\n([\s\S]*?)\r?\n```(?=\r?\n|$)/gi;
   let match;
 
   while ((match = pattern.exec(text || '')) !== null) {
