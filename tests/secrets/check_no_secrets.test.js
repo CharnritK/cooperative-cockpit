@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
-const { detectSecretsInText } = require('../../scripts/check_no_secrets');
+const { detectSecretsInText, runSecretScan } = require('../../scripts/check_no_secrets');
 
 function test(name, fn) {
   try {
@@ -46,4 +49,19 @@ test('allows placeholder secret values', () => {
   ].join('\n'));
 
   assert.equal(findings.length, 0);
+});
+
+test('skips ignored temporary output directories', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-no-secrets-'));
+
+  try {
+    fs.mkdirSync(path.join(root, '.tmp'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.tmp', 'trace.txt'), `ghp_${'a'.repeat(36)}`);
+
+    const findings = runSecretScan(root);
+
+    assert.equal(findings.length, 0);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

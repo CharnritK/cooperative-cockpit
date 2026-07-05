@@ -3,6 +3,7 @@ const path = require('path');
 
 const ignoredDirs = new Set([
   '.git',
+  '.tmp',
   'node_modules',
   'cooperative-cockpit-repo-setup-final',
 ]);
