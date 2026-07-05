@@ -11,16 +11,16 @@ This build specification outlines the decisions, scope and acceptance criteria u
 - **Templates** – A set of 10 controlled templates is provided in the Spec Builder.
 - **Top bar** – Brand is shortened to OpenClaw, the governed workflow studio label is secondary, workflow state is shown as Concept → Workbench → Spec → Review → Preview → Handoff, and the active artifact ID sits in a compact right-side badge.
 - **Left rail** – Includes compact progress, workflow grouping and governance grouping while preserving the twelve approved page labels and route keys.
-- **Governance strip** – Compact single-row status strip shown on all high-risk pages except Home, preserving the meanings Runtime mutation blocked, repo writes handoff only, artifact drafting allowed and dynamic UI spec first.
+- **Governance strip** – Compact single-row status strip shown on all high-risk pages except Home, preserving the meanings external/runtime side effects blocked, repo writes unavailable in app, artifact drafting allowed and dynamic UI spec first.
 - **Home page** – Shows operational status cards, a full-width pipeline banner, recent activity and next safe actions instead of a generic dashboard.
 - **Deferred pages** – Architecture Map, Golden Scenarios and Feedback & Revisions are deferred to Phase 1.5 and are not part of this MVP.
-- **Codex handoff** – Visible but gated. Handoff actions remain disabled until `appState.handoffReady` is true.
+- **Codex handoff** – Visible but gated. Handoff actions remain blocked from the final preview-ready state until `appState.handoffReady` is true; blocked clicks explain the readiness gate and route to Preview.
 - **Workbench scenario lenses** – The Workbench is a lens/editor over SpecGraph. The default `guided_flow` lens is backed by the whole-board spatial canvas with fixed mock positions, zoom, pan, fit, reset and a context dock. `lineage_impact_map`, `control_plane` and `code_review_lens` remain secondary scenario lenses.
 - **Technology stack** – Plain HTML, CSS and vanilla JavaScript. No frameworks, no packages, no backend, no API calls and no authentication.
 - **Typography assets** – Local bundled fonts only: Rajdhani, Outfit and Fira Code under `assets/fonts`, each with its OFL license file. No CDN font loading is permitted at runtime.
 - **Viewport** – Desktop 16:9 only. Mobile responsiveness is not required.
 - **AI behaviour** – Stubbed only. Suggestions and actions display static text instead of calling real AI services.
-- **Handoff/export** – Generates a static placeholder bundle. Real code generation or repository writes are not permitted.
+- **Handoff preview** – Displays a static placeholder preview only. Real export, code generation or repository writes are not permitted.
 
 ## MVP pages
 
@@ -49,14 +49,14 @@ The MVP includes twelve local pages:
 
 The following rules govern all interactions in the MVP:
 
-- **Runtime mutation:** Blocked. No code execution or runtime state changes are possible.
-- **Repo writes:** Handoff only. Export actions produce static bundles; nothing is written to a repository.
+- **External/runtime side effects:** Blocked for target/runtime workflows. Browser-local UI state changes are allowed for selection, validation feedback, and preview controls, but they are non-persistent and do not execute code, write files, or mutate external systems.
+- **Repo writes:** Unavailable in app. Handoff actions produce local preview/toast feedback only. Any real export would require separate Point-approved scope.
 - **Artifact drafting:** Allowed. Users can create and edit specs via the Spec Builder.
 - **Dynamic UI:** Spec first. The UI/HTML preview is static and available only after a spec is in progress.
 - **Secrets:** Excluded. Protected items (runtime state, secrets, repo write authority) are excluded from the AI context.
 - **External actions:** Blocked. There are no external API calls or service integrations.
 - **Review agents:** Inspect only. Review checks produce suggestions but cannot modify state.
-- **Codex handoff:** Gated. Users cannot export a handoff until all fields are completed and decisions resolved.
+- **Codex handoff:** Gated. Users cannot reach the final handoff preview-ready state until all fields are completed and decisions resolved.
 
 ## Status ontology
 
@@ -66,7 +66,7 @@ Status chips reflect the following colour semantics:
 - **Green** – Allowed, validated, complete.
 - **Amber** – Needs Point lock, needs answer, warning, pending, revise.
 - **Red** – Missing, blocked, unsafe, risk.
-- **Purple** – Handoff only, inspect only, advisory output.
+- **Purple** – Preview-only handoff, inspect-only, advisory output.
 - **Gray** – Neutral, passive, draft, unavailable.
 
 ## Visual system
@@ -80,7 +80,7 @@ Status chips reflect the following colour semantics:
 - **Code-object lens data:** `window.mockData.codeObjects`, `relationEdges`, `evidenceRefs`, `reviewFindings` and `agentAnnotations` model a bounded selected-object technical review. Facts, findings and AI annotations remain separate, and every review finding has evidence refs.
 
 Supported status labels:
-`Active`, `Selected`, `Allowed`, `Validated`, `Covered`, `Applied`, `Needs Point lock`, `Needs answer`, `Needs sync`, `Missing`, `Blocked`, `Revise`, `Handoff only`, `Inspect only`, `Draft`, `Ready for handoff`.
+`Active`, `Selected`, `Allowed`, `Validated`, `Covered`, `Applied`, `Needs Point lock`, `Needs answer`, `Needs sync`, `Missing`, `Blocked`, `Revise`, `Preview-only handoff`, `Inspect only`, `Draft`, `Ready for handoff`.
 
 ## Acceptance criteria
 
@@ -98,6 +98,6 @@ Refer to the `QA_CHECKLIST.md` file for detailed acceptance criteria. At a high 
 10. Rules and scope make safety rules explicit.
 11. No action label uses unsafe execution-style wording.
 12. There are no backend calls, API integrations, secrets or credentials.
-13. Handoff and export actions remain gated until ready.
+13. Handoff preview actions remain gated until ready; no export or file-write action exists in app.
 
 This specification is included for reference only; the functionality has been implemented directly in the static files.

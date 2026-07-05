@@ -35,8 +35,8 @@ Use this checklist to verify that changes meet the repository’s quality standa
 ## GOAL-008 static MVP QA closeout
 
 - [ ] Object visibility is verified across the current twelve local routes: Project, Context Nodes, Selected Context, Spec Draft, Review Run, Findings, Decisions, Evidence, Artifact Reference, Work Packet, Handoff Packet and Validation Results.
-- [ ] Scope-creep checks confirm no routes beyond GOAL-021, dependencies, backend/API/auth/database/deployment, runtime workflow execution, real orchestration, external connectors, MCP, secrets, real export, filesystem API or app-driven repo write behavior.
-- [ ] Handoff-readiness checks confirm Handoff and gated-preview controls remain disabled while static gates are blocked, and any enabled handoff behavior stays a static placeholder.
+- [ ] Scope-creep checks confirm no routes beyond GOAL-021, dependencies, backend/API/auth/database/deployment, runtime workflow execution, real orchestration, external connectors, MCP, secrets, file-output actions, filesystem API or app-driven repo write behavior.
+- [ ] Handoff-readiness checks confirm Handoff and gated-preview controls remain blocked from the final preview-ready state while static gates are blocked, blocked clicks explain the readiness gate, and any ready handoff behavior stays local-only and writes no files.
 - [ ] No-network evidence confirms the static MVP makes no remote HTTP/HTTPS requests after loading from local files.
 - [ ] Unsafe-label evidence confirms buttons and CTAs do not use action labels that imply live execution, export, deployment, authentication or external connection.
 - [ ] GOAL-008 evidence records product-doc review, command output, manual/browser QA observations, unresolved issues and next recommended action.

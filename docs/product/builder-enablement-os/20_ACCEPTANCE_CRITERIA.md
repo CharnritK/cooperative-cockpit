@@ -55,13 +55,13 @@
 ## Static MVP guardrail acceptance
 
 - No backend/API/auth/database/deployment.
-- No runtime mutation.
+- No external/runtime side effects; browser-local non-persistent UI state is allowed for selection, validation feedback, and preview controls only.
 - No real AI execution.
 - No connector/MCP.
 - No source upload.
 - No repo write.
 - No new dependency without Point lock.
-- Eight-page boundary preserved.
+- Current twelve-route local journey preserved: four Start routes plus eight core cockpit pages.
 
 ## Code-object lens acceptance
 

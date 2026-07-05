@@ -1,6 +1,6 @@
 # OpenClaw Token Files
 
-`openclaw.tokens.json` is a candidate semantic token set. DS-003 audit notes now map current static MVP raw values across color, type, spacing, radius, shadow, z-index, motion, and layout. The token set is not final until contrast/accessibility review, runtime CSS reconciliation, and Point/design-system lock are recorded.
+`openclaw.tokens.json` is the Point-approved semantic token set for the current static MVP scope as of 2026-06-16. DS-003 audit notes map current static MVP raw values across color, type, spacing, radius, shadow, z-index, motion, and layout. Runtime CSS reconciliation and any future token/runtime cleanup remain separate approved implementation work.
 
 ## Token status values
 
@@ -11,7 +11,7 @@
 
 ## Current DS-003 warning
 
-Technical evidence is recorded in `artifacts/evidence/design-system/token-audit/DS-003-token-contrast-and-coverage.md`. It supports PASS_WITH_WARNINGS, not final token approval.
+Technical evidence is recorded in `artifacts/evidence/design-system/token-audit/DS-003-token-contrast-and-coverage.md`. It supported PASS_WITH_WARNINGS before Point approval; Point recorded final token approval on 2026-06-16 while leaving the implementation gaps below as follow-on cleanup, not as an open final-token gate.
 
 Notable gaps:
 - `text.dim` on a white panel is AA large-only.

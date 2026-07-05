@@ -253,8 +253,10 @@ Every worker should report in this shape:
 - Runtime remains static and mock-only.
 - `index.html` should open directly in a browser.
 - Local font assets remain under `assets/fonts`.
-- The eight MVP pages remain Home, Workbench, Spec Builder, Review Runs,
-  Preview, Decisions, Trace & Evidence, and Rules & Scope.
+- The static MVP route surface remains the current twelve-route local journey:
+  Landing, Static Demo Entry, Project Hub, Project Initialize, Home,
+  Workbench, Spec Builder, Review Runs, Preview, Decisions, Trace & Evidence,
+  and Rules & Scope.
 - Review actions stay inspect-only.
 - Handoff controls stay gated until `appState.handoffReady` is true.
 - Network activity should be limited to local static files.

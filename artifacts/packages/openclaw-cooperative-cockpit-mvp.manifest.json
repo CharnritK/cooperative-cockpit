@@ -8,6 +8,6 @@
   "related_task_id": "GOAL-002",
   "source_file": "artifacts/archive/handoffs/openclaw-static-mvp-lego-pack-v0.1.zip",
   "storage_path": "apps/static-mvp/",
-  "checksum": "sha256:575c5bd0a4b01478395a83994233147566160831b01d1d52ce4a65fce0b0b189",
-  "notes": "Checksum refreshed during GOAL-017/018/019 SpecGraph lens closeout; derived from sorted sha256 sums of all files under apps/static-mvp/."
+  "checksum": "sha256:0b87d4b3dab6887aaef27e0b5a288de16a881ba500a3ba3d2b547e7ffb0c1274",
+  "notes": "Checksum refreshed during the 2026-06-20 GOAL-025 readiness guardrail cleanup after the active static MVP UI, docs, and handoff metadata were aligned to no external/runtime side effects with browser-local, non-persistent UI state allowed, after Workbench macro status labels were clarified to show unresolved/open readiness instead of unavailable surfaces, and after the app.js cache-busting query was refreshed for Browser parity. artifact_id remains the historical package provenance ID from the original assimilation; the active rendered static MVP artifact shown in the app is COCKPIT-MVP-021. Derived from sorted sha256 sums of all files under apps/static-mvp/."
 }

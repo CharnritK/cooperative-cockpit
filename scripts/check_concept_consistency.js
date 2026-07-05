@@ -2,6 +2,8 @@ const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 const vm = require('vm');
+const { validateStaticMvpHandoffManifest } = require('./static_mvp_snapshot');
+const { FORBIDDEN_RUNTIME_CHECKS } = require('./runtime_guardrail_terms');
 
 const root = process.cwd();
 const failures = [];
@@ -35,11 +37,8 @@ function checkHandoffPlaceholderSchema() {
 }
 
 function checkStaticHandoffManifestSelfLists() {
-  const manifestFile = path.join(root, 'apps', 'static-mvp', 'handoff', 'manifest.json');
-  const manifest = readJson(manifestFile);
-
-  if (!manifest.files.includes('handoff/manifest.json')) {
-    fail(`${rel(manifestFile)} must list itself as part of the static MVP handoff inventory`);
+  for (const error of validateStaticMvpHandoffManifest(root)) {
+    fail(error);
   }
 }
 
@@ -280,7 +279,6 @@ function checkWorkbenchSpatialCanvasContract() {
   const appSource = fs.readFileSync(appFile, 'utf8');
   const stylesSource = fs.readFileSync(stylesFile, 'utf8');
   const staticMvpFiles = listFiles(path.join(root, 'apps', 'static-mvp'));
-  const forbiddenStorageTerms = ['localStorage', 'sessionStorage', 'indexedDB', 'IndexedDB'];
 
   if (state.viewMode !== 'spatial') {
     fail(`GOAL-015 Workbench must default to the spatial whole-board canvas; current default is ${state.viewMode}`);
@@ -333,12 +331,12 @@ function checkWorkbenchSpatialCanvasContract() {
   const storageMatches = [];
   for (const file of staticMvpFiles) {
     const source = fs.readFileSync(file, 'utf8');
-    for (const term of forbiddenStorageTerms) {
-      if (source.includes(term)) storageMatches.push(`${rel(file)}:${term}`);
+    for (const check of FORBIDDEN_RUNTIME_CHECKS) {
+      if (check.pattern.test(source)) storageMatches.push(`${rel(file)}:${check.name}`);
     }
   }
   if (storageMatches.length) {
-    fail(`GOAL-015 must not introduce browser storage persistence APIs: ${storageMatches.join(', ')}`);
+    fail(`GOAL-015 must not introduce browser persistence, network, provider, or source-upload APIs: ${storageMatches.join(', ')}`);
   }
 }
 

@@ -32,7 +32,7 @@ If any command fails, Codex must report:
 6. Confirm Preview/Handoff remains gated.
 7. Confirm Decisions does not imply real Point approval changes.
 8. Confirm Trace/Evidence does not produce files or external writes.
-9. Confirm Rules & Scope preserves runtime mutation unavailable and repo writes handoff-only.
+9. Confirm Rules & Scope preserves runtime mutation unavailable and repo writes unavailable in app.
 10. Confirm no user-facing label implies live execution, real export, deployment, authentication, external connection, or repo write.
 
 ## Visual test expectations

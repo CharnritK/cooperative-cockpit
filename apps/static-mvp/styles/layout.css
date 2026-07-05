@@ -412,6 +412,20 @@
   grid-template-columns: minmax(170px, 0.45fr) minmax(430px, 1fr);
 }
 
+#app-shell.workbench-rail-collapsed {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+#app-shell.workbench-rail-collapsed .left-rail {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+#app-shell.workbench-max-canvas #main-content {
+  padding: 8px;
+}
+
 .right-inspector {
   display: none;
   grid-column: 3 / 4;

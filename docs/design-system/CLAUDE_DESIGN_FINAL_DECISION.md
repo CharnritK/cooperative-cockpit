@@ -77,7 +77,7 @@ Scale: 1 = weak / high risk. 5 = strong / low risk.
 | External CDN usage leaks into active runtime | Keep wireframe gallery docs-only; add no-network QA gate. |
 | Broad redesign pressure | Split into GOAL-022 review and GOAL-023 smallest safe slice. |
 | Product-canon conflict between old eight-page canon and GOAL-021 twelve-route current state | Reconciled as documentation-only: GOAL-021 twelve-route current state governs; the eight-page language is historical/core cockpit scope only. |
-| Screenshot/token open gates remain unresolved | Screenshot baseline promotion is approved with conditions; final token approval remains deferred as a Point gate. |
+| Screenshot/token open gates drift | Screenshot baseline promotion is approved with conditions; final token approval is recorded as Point-approved on 2026-06-16. Further baseline or runtime visual changes still require a Point gate. |
 
 ## Human approval gates
 

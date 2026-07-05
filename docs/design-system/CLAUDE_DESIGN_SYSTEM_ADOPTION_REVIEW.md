@@ -201,7 +201,7 @@ Known items to verify:
 
 - Claude package includes `refs/*.png` and `screenshots/*.png`.
 - PR #18 reported open gates around candidate screenshot promotion and final token approval.
-- Point later approved promotion of the current static MVP candidate screenshot set with conditions. Final token approval remains deferred.
+- Point later approved promotion of the current static MVP candidate screenshot set with conditions, and Point recorded final token approval on 2026-06-16.
 
 Default decision:
 

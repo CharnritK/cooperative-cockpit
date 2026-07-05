@@ -34,12 +34,12 @@
     "No authentication",
     "No real AI execution",
     "No repository writes",
-    "No runtime mutation",
+    "No external/runtime side effects; browser-local non-persistent UI state only",
     "No deployment"
   ],
   "safety_constraints": [
-    "Runtime mutation is blocked.",
-    "Repo writes are allowed only during handoff.",
+    "External/runtime side effects are blocked; browser-local non-persistent UI state is allowed for selection, validation feedback, and preview controls only.",
+    "Repo writes are unavailable in app; handoff remains preview-only and writes no files.",
     "Secrets and external actions are excluded.",
     "Review agents operate in inspect-only mode.",
     "Dynamic UI requires a spec-first approach."

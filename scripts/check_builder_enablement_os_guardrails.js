@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { FORBIDDEN_RUNTIME_CHECKS } = require('./runtime_guardrail_terms');
 
 const root = path.resolve(__dirname, '..');
 const failures = [];
@@ -112,11 +113,7 @@ for (const goal of [
 
 const runtimeFiles = listFiles('apps/static-mvp', (file) => /\.(?:html|css|js|mjs)$/i.test(file));
 scanFiles(runtimeFiles, [
-  { name: 'network API', pattern: /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\s*\(/ },
-  { name: 'browser storage API', pattern: /\b(?:localStorage|sessionStorage|indexedDB|IndexedDB)\b/ },
-  { name: 'external script or stylesheet URL', pattern: /<(?:script|link)[^>]+https?:\/\//i },
-  { name: 'parser or LSP runtime dependency', pattern: /\b(?:tree-sitter|LanguageServer|scip|kythe|codeql|joern)\b/i },
-  { name: 'source upload affordance', pattern: /\b(?:source-code upload|source upload|repo ingestion|whole-repo graph)\b/i },
+  ...FORBIDDEN_RUNTIME_CHECKS,
 ]);
 
 const packageJson = readJson('package.json');

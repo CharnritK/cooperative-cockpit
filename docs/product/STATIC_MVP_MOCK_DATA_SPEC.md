@@ -44,7 +44,7 @@ Boundary: Static mock data only. No persistence.
 | validation_warning | Validation Result | amber |
 | validation_blocked | Validation Result | red |
 | needs_sync | Artifact Reference / Preview | amber |
-| handoff_only | Repo-write surfaces | purple |
+| preview_only | Handoff preview surfaces | purple |
 
 ## Non-executable example shape
 
