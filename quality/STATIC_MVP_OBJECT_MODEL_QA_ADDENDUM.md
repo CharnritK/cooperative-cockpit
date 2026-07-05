@@ -41,8 +41,8 @@ Use this addendum with `quality/QA_CHECKLIST.md` and `apps/static-mvp/QA_CHECKLI
 - [ ] Work Packet is the core object and remains bounded to objective, allowed paths, forbidden actions, acceptance criteria and validation commands.
 - [ ] Handoff Packet is clearly derived from Work Packet, Decisions, Evidence and Validation Results.
 - [ ] Handoff readiness visibly reflects static/mock state and blocked-by reasons.
-- [ ] Handoff controls remain disabled while spec fields, decisions, evidence or validation are incomplete.
-- [ ] When mock gates are clear, handoff behavior remains a static placeholder and does not create exports, write repo files, call filesystem APIs or contact external services.
+- [ ] Handoff controls remain blocked from the final preview-ready state while spec fields, decisions, evidence or validation are incomplete; blocked clicks explain readiness and route to Preview without writing files.
+- [ ] When mock gates are clear, handoff behavior remains a static placeholder and does not create file output, write repo files, call filesystem APIs or contact external services.
 
 ## Browser evidence checks
 

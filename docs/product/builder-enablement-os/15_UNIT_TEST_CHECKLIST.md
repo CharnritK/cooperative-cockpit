@@ -27,7 +27,7 @@
 | UT-READY-001 | readiness | unresolved specs | blocked | P0 |
 | UT-READY-002 | readiness | missing evidence | blocked | P0 |
 | UT-READY-003 | readiness | decision open | blocked | P0 |
-| UT-HAND-001 | handoff | blocked state | disabled | P0 |
+| UT-HAND-001 | handoff | blocked state | gated, explanatory, no file writes | P0 |
 | UT-HAND-002 | handoff | packet preview | derived | P0 |
 | UT-HAND-003 | handoff click | ready/blocked | local only | P0 |
 
@@ -44,7 +44,7 @@
 
 | test_id | target | behavior | expected | priority |
 |---|---|---|---|---:|
-| UT-ROUTE-001 | nav | page count | 8 | P0 |
+| UT-ROUTE-001 | nav | page count | 12 local routes | P0 |
 | UT-LABEL-001 | source | unsafe verbs | absent | P0 |
 | UT-STATIC-001 | source | network APIs | absent | P0 |
 | UT-STATIC-002 | source | storage APIs | absent | P0 |

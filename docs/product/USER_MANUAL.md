@@ -22,8 +22,8 @@ The operating flow is:
 
 Three rules are visible throughout the workspace:
 
-1. **Runtime mutation is unavailable.** The app never runs real jobs, connectors, code, or external services.
-2. **Repo writes happen outside this local preview.** Handoff controls are gated and local-only.
+1. **External/runtime side effects are blocked.** The app never runs real jobs, connectors, code, or external services; browser-local UI state is non-persistent.
+2. **Repo writes are unavailable in this local preview.** Handoff controls are gated and local-only.
 3. **Dynamic UI is spec-first.** Preview and handoff surfaces derive from the governed spec, decisions, and evidence.
 
 ---
@@ -38,13 +38,13 @@ Every cockpit page uses the same shell once you enter the workspace.
 | --- | --- | --- |
 | OpenClaw brand | Confirms you are in the governed workflow studio. | Orientation. |
 | Stage pill | Shows the current stage, such as Concept, Workbench, Spec, Review, Preview, or Handoff. | Confirm where you are in the flow. |
-| Artifact badge | Shows the active packet ID, for example `COCKPIT-MVP-015`. | Quote it when discussing the packet. |
+| Artifact badge | Shows the active packet ID, for example `COCKPIT-MVP-021`. | Quote it when discussing the packet. |
 | Local preview chip | Reminds you state is browser-local. | Treat reloads as resets. |
 | Readiness checklist | Shows the open readiness count. | Open it to find blockers and target pages. |
 | Toggle inspector | Shows or hides the shell inspector. | Use it when you need more canvas room or detail. |
 | Preview snapshot | Jumps to Preview. | Check the gated handoff preview. |
 | Validate | Runs local validation feedback in the UI. | Check readiness before handoff. |
-| Handoff | Stays disabled until readiness clears. | When enabled, it gives local-only handoff feedback. |
+| Handoff | Stays gated until readiness clears. | When blocked, it opens Preview readiness and explains the gate; when ready, it gives local-only handoff feedback. |
 
 ### Left Rail
 
@@ -64,8 +64,8 @@ The shell inspector gives route-level context. The Workbench also has its own ob
 
 The compact governance strip appears on high-risk workspace pages, including Workbench, Spec Builder, Review Runs, Preview, Decisions, Trace & Evidence, and Rules & Scope. It reinforces:
 
-- Runtime mutation: unavailable.
-- Repo writes: handoff only.
+- External/runtime side effects: blocked.
+- Repo writes: unavailable in app.
 - Artifact drafting: allowed.
 - Dynamic UI: spec first.
 
@@ -263,9 +263,9 @@ A typical local review session looks like this:
 9. **Trace & Evidence:** clear missing-evidence warnings.
 10. **Preview:** review the static artifact preview and handoff readiness rail.
 11. **Validate:** confirm readiness through local feedback.
-12. **Handoff:** when enabled, click for local-only handoff confirmation.
+12. **Handoff:** when blocked, click to see the readiness gate; when enabled, click for local-only handoff confirmation.
 
-If Handoff remains disabled, use the readiness checklist and Home banner to find the blocker.
+If Handoff remains blocked, use the readiness checklist, Preview readiness, and Home banner to find the blocker.
 
 ---
 
@@ -277,7 +277,7 @@ If Handoff remains disabled, use the readiness checklist and Home banner to find
 | Green | Allowed, validated, complete, or ready. |
 | Amber | Needs Point lock, needs an answer, pending, or revise. |
 | Red | Missing, blocked, unsafe, or unavailable. |
-| Purple | Handoff-only, inspect-only, or advisory governance. |
+| Purple | Preview-only handoff, inspect-only, or advisory governance. |
 | Gray | Neutral, draft, inactive, or unavailable. |
 
 Amber and red states usually explain why handoff is blocked.
@@ -295,8 +295,8 @@ A: No. It previews and applies mock local suggestions only. No backend, model ca
 **Q: Can I use this to log in or connect a real workspace?**
 A: No. Demo Entry exists to make that boundary clear. There is no real login, auth, or connector surface.
 
-**Q: Why is Handoff disabled?**
-A: Readiness still has blockers. Open the readiness checklist, Home banner, Decisions, Trace & Evidence, or Preview readiness rail.
+**Q: Why is Handoff gated?**
+A: Readiness still has blockers. Clicking blocked Handoff opens Preview readiness and shows toast feedback; no files are written. You can also use the readiness checklist, Home banner, Decisions, or Trace & Evidence to find blockers.
 
 **Q: Can I add secrets or repo write authority to Selected Context?**
 A: No. Secrets, runtime state, and repo write authority are protected exclusions.

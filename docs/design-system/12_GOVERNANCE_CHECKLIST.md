@@ -32,7 +32,9 @@
 - [x] Candidate tokens parse as JSON.
 - [x] Contrast status recorded where possible.
 - [x] Dify-inspired direction translated, not copied.
-- [ ] Final token approval recorded.
+- [x] Final token approval recorded.
+
+Approval note: Point approved continuing past the final token gate in Codex on 2026-06-16. This clears the checklist warning only; it does not approve source-control publication, deployment, public demo claims, new product scope, or final milestone acceptance.
 
 ## Mock data readiness
 

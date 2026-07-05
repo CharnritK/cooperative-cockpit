@@ -10,7 +10,7 @@ The first application in this repository is the static MVP located in:
 apps/static-mvp/
 ```
 
-This contains the read‑only HTML/CSS/JS prototype with eight pages (Home, Workbench, Spec Builder, Review Runs, Preview, Decisions, Trace & Evidence, Rules & Scope) and uses only local mock data. It does **not** include any backend, API calls, authentication, real AI calls, repo writes, runtime mutation, or deployment scripts.
+This contains the read-only HTML/CSS/JS prototype with the current twelve-route local journey: four Start routes (Landing, Static Demo Entry, Project Hub, Project Initialize) plus eight core cockpit pages (Home, Workbench, Spec Builder, Review Runs, Preview, Decisions, Trace & Evidence, Rules & Scope). It uses only local mock data and does **not** include any backend, API calls, authentication, real AI calls, repo writes, external/runtime side effects, or deployment scripts.
 
 ## Restrictions
 

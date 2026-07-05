@@ -96,7 +96,7 @@
       "id": "field-003",
       "specId": "spec-001",
       "label": "Visual baselines",
-      "value": "approved Playwright snapshots cover eight static MVP screens across four viewport projects; final token approval remains deferred",
+      "value": "approved Playwright snapshots cover eight static MVP screens across four viewport projects; final token approval is recorded as Point-approved on 2026-06-16",
       "required": false,
       "status": "suggested"
     }
@@ -543,7 +543,7 @@
         "ev-008",
         "ev-009"
       ],
-      "summary": "Point approved the candidate screenshot output as static MVP visual baselines with conditions; final token approval remains deferred."
+      "summary": "Point approved the candidate screenshot output as static MVP visual baselines with conditions; final token approval is recorded as Point-approved on 2026-06-16."
     }
   ],
   "visualBaselines": [

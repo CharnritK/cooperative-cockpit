@@ -6,8 +6,10 @@ Do not claim these passed until actually run.
 
 ```bash
 npm run validate
+npm run check:static-mvp-inventory
 npm run check:specgraph-fixtures
 npm run check:builder-guardrails
+npm run test:runtime-guardrails
 git diff --check
 npm run check:secrets
 npm run test:visual:list
@@ -17,9 +19,9 @@ npm run test:visual:list
 
 ```bash
 node scripts/check_builder_enablement_os_guardrails.js
+node scripts/check_static_mvp_package_inventory.js
 node scripts/check_specgraph_fixtures.js
-rg -n "fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon" apps/static-mvp --glob "*.{html,css,js,mjs}"
-rg -n "localStorage|sessionStorage|indexedDB" apps/static-mvp --glob "*.{html,css,js,mjs}"
+node tests/runtime_guardrail_terms.test.js
 rg -n "tree-sitter|LanguageServer|scip|kythe|codeql|joern" apps/static-mvp package.json
 ```
 

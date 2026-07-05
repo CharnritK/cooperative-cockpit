@@ -26,6 +26,9 @@ token.*
 *.log
 node_modules/
 dist/
+.tmp/
+artifacts/evidence/design-system/visual/html-report/data/
+artifacts/evidence/design-system/visual/html-report/trace/
 
 # Ignore OS generated files
 .DS_Store

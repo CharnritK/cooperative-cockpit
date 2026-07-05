@@ -20,6 +20,8 @@ const ICONS = {
   handoff: '<path d="M12 3v12" /><path d="m7 8 5-5 5 5" /><path d="M5 14v5h14v-5" />',
   home: '<path d="m3 10 9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M9 20v-6h6v6" />',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />',
+  panelLeft: '<path d="M4 5h16v14H4z" /><path d="M9 5v14" /><path d="M6.5 9h.01M6.5 12h.01M6.5 15h.01" />',
+  panelRight: '<path d="M4 5h16v14H4z" /><path d="M15 5v14" /><path d="M17.5 9h.01M17.5 12h.01M17.5 15h.01" />',
   minus: '<path d="M5 12h14" />',
   note: '<path d="M4 4h16v16H4z" /><path d="M8 8h8M8 12h8M8 16h5" />',
   preview: '<path d="M4 5h16v14H4z" /><path d="M8 9h8M8 13h5" />',
@@ -44,7 +46,7 @@ const NODE_ICON_BY_TYPE = {
 
 const WORKFLOW_STEPS = [
   { key: 'concept', label: 'Journey', pages: ['landing', 'demo-entry', 'project-hub', 'project-init', 'home'], caption: 'Local product entry' },
-  { key: 'workbench', label: 'Workbench', pages: ['workbench'], caption: 'Context selected' },
+  { key: 'workbench', label: 'Workbench', pages: ['workbench'], caption: 'SpecGraph lens active' },
   { key: 'spec', label: 'Spec', pages: ['spec-builder'], caption: 'Spec gates open' },
   { key: 'review', label: 'Review', pages: ['review-runs'], caption: 'Review evidence' },
   { key: 'preview', label: 'Preview', pages: ['preview'], caption: 'Preview sync' },
@@ -192,6 +194,88 @@ function toggleInspector() {
   }
   setInspectorOpen(true);
   renderInspectorEmpty(window.appState.currentPage);
+}
+
+function getWorkbenchSpaceState() {
+  const railCollapsed = Boolean(window.appState.workbenchRailCollapsed);
+  const explorerCollapsed = Boolean(window.appState.workbenchExplorerCollapsed);
+  const inspectorCollapsed = Boolean(window.appState.workbenchInspectorCollapsed);
+  return {
+    railCollapsed,
+    explorerCollapsed,
+    inspectorCollapsed,
+    maxCanvas: railCollapsed && explorerCollapsed && inspectorCollapsed,
+  };
+}
+
+function syncWorkbenchLayoutClasses() {
+  const shell = document.getElementById('app-shell');
+  if (!shell) return;
+  const isWorkbench = window.appState.currentPage === 'workbench';
+  const spaceState = getWorkbenchSpaceState();
+  window.appState.workbenchMaxCanvas = spaceState.maxCanvas;
+  shell.classList.toggle('workbench-rail-collapsed', isWorkbench && spaceState.railCollapsed);
+  shell.classList.toggle('workbench-explorer-collapsed', isWorkbench && spaceState.explorerCollapsed);
+  shell.classList.toggle('workbench-inspector-collapsed', isWorkbench && spaceState.inspectorCollapsed);
+  shell.classList.toggle('workbench-max-canvas', isWorkbench && spaceState.maxCanvas);
+
+  const controlState = {
+    max: {
+      active: spaceState.maxCanvas,
+      title: spaceState.maxCanvas ? 'Restore Workbench panels' : 'Hide panels and maximize canvas',
+    },
+    rail: {
+      active: spaceState.railCollapsed,
+      title: spaceState.railCollapsed ? 'Show left navigation rail' : 'Hide left navigation rail',
+    },
+    explorer: {
+      active: spaceState.explorerCollapsed,
+      title: spaceState.explorerCollapsed ? 'Show Object Outline explorer' : 'Hide Object Outline explorer',
+    },
+    inspector: {
+      active: spaceState.inspectorCollapsed,
+      title: spaceState.inspectorCollapsed ? 'Show object editor panel' : 'Hide object editor panel',
+    },
+  };
+
+  document.querySelectorAll('[data-space-mode]').forEach((button) => {
+    const state = controlState[button.dataset.spaceMode];
+    if (!state) return;
+    button.classList.toggle('active', state.active);
+    button.setAttribute('aria-pressed', String(state.active));
+    button.title = state.title;
+  });
+
+  window.requestAnimationFrame(updateAllWorkflowLines);
+}
+
+function applyWorkbenchSpacePreset(mode) {
+  const state = getWorkbenchSpaceState();
+  if (mode === 'max') {
+    const collapseAll = !state.maxCanvas;
+    window.appState.workbenchRailCollapsed = collapseAll;
+    window.appState.workbenchExplorerCollapsed = collapseAll;
+    window.appState.workbenchInspectorCollapsed = collapseAll;
+    window.appState.workbenchMaxCanvas = collapseAll;
+    window.appState.activeWorkbenchPopover = null;
+    closeWorkbenchPopover(document.querySelector('.node-canvas'));
+    syncWorkbenchLayoutClasses();
+    showToast(collapseAll ? 'Max Canvas mode enabled locally.' : 'Workbench panels restored locally.', 'info');
+    return;
+  }
+
+  if (mode === 'rail') {
+    window.appState.workbenchRailCollapsed = !window.appState.workbenchRailCollapsed;
+  } else if (mode === 'explorer') {
+    window.appState.workbenchExplorerCollapsed = !window.appState.workbenchExplorerCollapsed;
+  } else if (mode === 'inspector') {
+    window.appState.workbenchInspectorCollapsed = !window.appState.workbenchInspectorCollapsed;
+  }
+
+  window.appState.workbenchMaxCanvas = getWorkbenchSpaceState().maxCanvas;
+  window.appState.activeWorkbenchPopover = null;
+  closeWorkbenchPopover(document.querySelector('.node-canvas'));
+  syncWorkbenchLayoutClasses();
 }
 
 function showGovernance(show) {
@@ -429,7 +513,13 @@ function syncShellState(page) {
   const activeStep = getWorkflowStep(page);
   const shell = document.getElementById('app-shell');
   if (shell) {
-    shell.classList.toggle('workbench-focus-mode', page === 'workbench' && Boolean(window.appState.workbenchFocusMode));
+    const isWorkbench = page === 'workbench';
+    const spaceState = getWorkbenchSpaceState();
+    shell.classList.toggle('workbench-focus-mode', isWorkbench && Boolean(window.appState.workbenchFocusMode));
+    shell.classList.toggle('workbench-rail-collapsed', isWorkbench && spaceState.railCollapsed);
+    shell.classList.toggle('workbench-explorer-collapsed', isWorkbench && spaceState.explorerCollapsed);
+    shell.classList.toggle('workbench-inspector-collapsed', isWorkbench && spaceState.inspectorCollapsed);
+    shell.classList.toggle('workbench-max-canvas', isWorkbench && spaceState.maxCanvas);
   }
 
   const projectOpen = !['landing', 'demo-entry', 'project-hub', 'project-init'].includes(page);
@@ -447,6 +537,10 @@ function syncShellState(page) {
   }
   if (stageLabel) stageLabel.textContent = activeStep.label;
   if (stageCaption) stageCaption.textContent = window.appState.handoffReady && activeStep.key === 'handoff' ? 'Ready for handoff' : activeStep.caption;
+  const artifactBadge = document.querySelector('.artifact-badge strong');
+  if (artifactBadge && window.appState.project && window.appState.project.artifactId) {
+    artifactBadge.textContent = window.appState.project.artifactId;
+  }
 
   const progressValue = document.getElementById('rail-progress-value');
   const progressFill = document.getElementById('rail-progress-fill');
@@ -461,9 +555,14 @@ function syncShellState(page) {
 
   const handoffButton = document.querySelector('.top-right .action-btn[data-action="handoff"]');
   if (handoffButton) {
-    handoffButton.disabled = !window.appState.handoffReady;
-    handoffButton.setAttribute('aria-disabled', String(!window.appState.handoffReady));
-    handoffButton.title = window.appState.handoffReady ? 'Open handoff preview' : 'Handoff unavailable until readiness clears';
+    handoffButton.disabled = false;
+    handoffButton.classList.toggle('is-gated', !window.appState.handoffReady);
+    handoffButton.setAttribute('data-gate-state', window.appState.handoffReady ? 'ready' : 'blocked');
+    handoffButton.title = window.appState.handoffReady ? 'Open handoff preview' : 'Show why Handoff is gated';
+    handoffButton.setAttribute(
+      'aria-label',
+      window.appState.handoffReady ? 'Open handoff preview' : 'Handoff gated. Open readiness items.'
+    );
   }
 
   const readinessCount = document.getElementById('readiness-count');
@@ -521,6 +620,16 @@ function renderStatusChip(status, label) {
   return `<span class="status-chip ${getStatusClass(normalizedStatus)}">${label || statusLabel(normalizedStatus)}</span>`;
 }
 
+function explainBlockedHandoff() {
+  const readiness = getReadinessSummary();
+  const blockerCount = readiness.handoffBlockers.length;
+  window.navigate('preview');
+  showToast(
+    `Handoff is gated by ${blockerCount} readiness item${blockerCount === 1 ? '' : 's'}. Preview shows what to clear. No files are written.`,
+    'warning'
+  );
+}
+
 function handleTopBarAction(action) {
   switch (action) {
     case 'checklist':
@@ -547,7 +656,7 @@ function handleTopBarAction(action) {
       if (window.appState.handoffReady) {
         window.navigate('preview');
       } else {
-        showToast('Cannot prepare handoff yet. Clear the local readiness checklist first.', 'warning');
+        explainBlockedHandoff();
       }
       break;
     default:
@@ -1086,18 +1195,36 @@ function nodeMatchesFocusLens(node, relationships = getSelectedRelationshipSets(
       return nodeHasEvidenceGap(node);
     case 'unlocked-decisions':
       return nodeHasDecisionGap(node);
+    case 'lineage_impact_map':
     case 'selected-trail':
       return node.id === relationships.selectedId
         || relationships.ancestors.has(node.id)
         || relationships.descendants.has(node.id)
         || relationships.inbound.has(node.id)
         || relationships.outbound.has(node.id);
+    case 'control_plane':
     case 'handoff-blockers':
-      return view.blockerCount > 0 || ['blocked', 'needs-lock', 'needs-evidence', 'review-blocked'].includes(readiness);
+      return nodeHasDecisionGap(node)
+        || view.blockerCount > 0
+        || ['blocked', 'needs-lock', 'needs-evidence', 'review-blocked'].includes(readiness);
+    case 'code_review_lens':
+      return nodeMatchesCodeObjectLens(node);
+    case 'guided_flow':
     case 'open-work':
     default:
       return view.blockerCount > 0 || !['ready', 'validated', 'applied'].includes(readiness);
   }
+}
+
+function getCodeObjectLens() {
+  return window.mockData.codeObjectLens || null;
+}
+
+function nodeMatchesCodeObjectLens(node) {
+  const lens = getCodeObjectLens();
+  if (!node || !lens) return false;
+  if (node.id === lens.selected_workbench_object_id) return true;
+  return (window.mockData.codeObjects || []).some((object) => object.workbench_node_id === node.id && object.workbench_node_id === lens.selected_workbench_object_id);
 }
 
 function applyWorkbenchSelectionClasses() {
@@ -1119,6 +1246,9 @@ function applyWorkbenchSelectionClasses() {
 
 function getFocusLensOptionsHTML() {
   const definitions = window.mockData.focusLensDefinitions || [];
+  if (definitions.length && !definitions.some((lens) => lens.id === window.appState.focusLens)) {
+    window.appState.focusLens = definitions[0].id;
+  }
   return definitions.map((lens) => `<option value="${lens.id}" ${window.appState.focusLens === lens.id ? 'selected' : ''}>${lens.label}</option>`).join('');
 }
 
@@ -1141,25 +1271,28 @@ function renderWorkbenchMacroLayers() {
       title: 'Context',
       detail: `${window.appState.context.length} included, ${window.appState.protected.length} protected`,
       status: 'selected',
+      label: 'Selected',
     },
     {
       id: 'specgraph',
       title: 'SpecGraph',
       detail: `${getActiveSpecFields().length} active fields in the current template`,
-      status: readiness.unresolvedSpecFields.length ? 'blocked' : 'ready',
+      status: readiness.unresolvedSpecFields.length ? 'needs-answer' : 'ready',
+      label: readiness.unresolvedSpecFields.length ? `${readiness.unresolvedSpecFields.length} unresolved` : 'Fields clear',
     },
     {
       id: 'handoff-gates',
       title: 'Handoff Gates',
       detail: readiness.ready ? 'Preview clear locally' : `${readiness.handoffBlockers.length} readiness items`,
       status: readiness.ready ? 'ready' : 'blocked',
+      label: readiness.ready ? 'Ready locally' : `${readiness.handoffBlockers.length} open`,
     },
   ];
   const section = createElement('section', 'workbench-macro-layers');
   section.setAttribute('aria-label', 'Workbench macro layers');
   section.innerHTML = layers.map((layer) => `<article class="workbench-macro-layer" data-macro-layer="${layer.id}">
       <div><span>${layer.title}</span><strong>${layer.detail}</strong></div>
-      ${renderStatusChip(layer.status, statusLabel(layer.status))}
+      ${renderStatusChip(layer.status, layer.label || statusLabel(layer.status))}
     </article>`).join('');
   return section;
 }
@@ -1169,9 +1302,9 @@ function renderWorkbench(container) {
   const selectedNode = getSelectedNode() || getOrderedWorkbenchNodes()[0] || window.mockData.nodes[0];
   if (selectedNode) window.appState.selectedNodeId = selectedNode.id;
   renderPageHeader(container, {
-    kicker: 'Cockpit object map',
+    kicker: 'SpecGraph lens editor',
     title: 'Workbench',
-    subtitle: 'Canvas-first map for Context Nodes, evidence, decisions, Work Packets, and the Handoff Packet preview.',
+    subtitle: 'Scenario-lens editor for SpecGraph objects, evidence, decisions, Work Packets, and the Handoff Packet preview.',
     className: 'workbench-header',
   });
 
@@ -1452,8 +1585,85 @@ function renderObjectEditorTabContent(node, activeTab) {
         <div class="inspector-section">
           <h4>Requirements</h4>
           ${renderInspectorList(node.requirements || ['No requirements recorded'])}
-        </div>`;
+        </div>
+        ${renderCodeObjectLensPanel(node)}`;
   }
+}
+
+function getCodeObjectEvidenceLabel(id) {
+  const ref = (window.mockData.evidenceRefs || []).find((item) => item.id === id);
+  return ref ? ref.label : id;
+}
+
+function renderCodeObjectEvidenceChips(evidenceIds = []) {
+  return `<div class="code-lens-evidence">${evidenceIds.map((id) => `<span class="chip chip-secondary" title="${id}">${getCodeObjectEvidenceLabel(id)}</span>`).join('')}</div>`;
+}
+
+function renderCodeObjectLensPanel(node) {
+  const lens = getCodeObjectLens();
+  if (!lens || !node) return '';
+  const isAnchorSelected = node.id === lens.selected_workbench_object_id;
+  const isActiveLens = window.appState.focusLens === 'code_review_lens';
+  if (!isAnchorSelected && !isActiveLens) return '';
+
+  const anchorNode = getNodeById(lens.selected_workbench_object_id);
+  const codeObjects = window.mockData.codeObjects || [];
+  const selectedObject = codeObjects.find((object) => object.id === lens.selected_code_object_id) || codeObjects[0];
+  const relationEdges = window.mockData.relationEdges || [];
+  const reviewFindings = window.mockData.reviewFindings || [];
+  const agentAnnotations = window.mockData.agentAnnotations || [];
+  const anchorLabel = anchorNode ? anchorNode.title || anchorNode.label : lens.selected_workbench_object_id;
+
+  return `<div class="inspector-section code-object-lens" aria-label="Code object review lens">
+      <div class="code-lens-head">
+        <div>
+          <h4>code_review_lens</h4>
+          <p>${lens.scope_summary}</p>
+        </div>
+        ${renderStatusChip('inspect', 'Static lens')}
+      </div>
+      <div class="inspector-grid code-lens-anchor">
+        <div class="inspector-row"><span>Anchor</span><strong>${anchorLabel}</strong></div>
+        <div class="inspector-row"><span>Selected</span><strong>${selectedObject ? selectedObject.name : 'No object'}</strong></div>
+      </div>
+      <div class="code-lens-section">
+        <h5>Facts</h5>
+        <div class="code-lens-list">
+          ${codeObjects.map((object) => `<article class="code-lens-item">
+            <div><span>${object.kind}</span><strong>${object.name}</strong></div>
+            <p>${object.summary}</p>
+          </article>`).join('')}
+        </div>
+      </div>
+      <div class="code-lens-section">
+        <h5>Relations</h5>
+        <div class="code-lens-list">
+          ${relationEdges.map((edge) => `<article class="code-lens-item">
+            <div><span>${edge.relation_type}</span><strong>${edge.source_id} -> ${edge.target_id}</strong></div>
+            ${renderCodeObjectEvidenceChips(edge.evidence_ids || [])}
+          </article>`).join('')}
+        </div>
+      </div>
+      <div class="code-lens-section">
+        <h5>Findings</h5>
+        <div class="code-lens-list">
+          ${reviewFindings.map((finding) => `<article class="code-lens-item code-lens-finding">
+            <div><span>${finding.severity}</span><strong>${finding.id}</strong></div>
+            <p>${finding.summary}</p>
+            ${renderCodeObjectEvidenceChips(finding.evidence_ids || [])}
+          </article>`).join('')}
+        </div>
+      </div>
+      <div class="code-lens-section">
+        <h5>AI annotations</h5>
+        <div class="code-lens-list">
+          ${agentAnnotations.map((annotation) => `<article class="code-lens-item code-lens-annotation">
+            <div><span>${annotation.annotation_type}</span><strong>${annotation.object_id}</strong></div>
+            <p>${annotation.summary}</p>
+          </article>`).join('')}
+        </div>
+      </div>
+    </div>`;
 }
 
 function renderMockCopilotPanel(node, readiness) {
@@ -1770,16 +1980,16 @@ function ensureWorkflowLineListeners() {
 
 function getBreadcrumbsHTML() {
   if (window.appState.viewMode === 'spatial') {
-    return `<div class="canvas-breadcrumbs canvas-breadcrumbs-spatial"><span class="breadcrumb-item active">Spatial Board</span><span class="breadcrumb-separator">/</span><span class="breadcrumb-item active">Whole architecture</span></div>`;
+    return `<div class="canvas-breadcrumbs canvas-breadcrumbs-spatial"><span class="breadcrumb-item active">guided_flow</span><span class="breadcrumb-separator">/</span><span class="breadcrumb-item active">SpecGraph scenario map</span></div>`;
   }
   if (window.appState.viewMode === 'flat') {
-    return `<div class="canvas-breadcrumbs"><span class="breadcrumb-item active">Flat Workflow view</span></div>`;
+    return `<div class="canvas-breadcrumbs"><span class="breadcrumb-item active">control_plane</span><span class="breadcrumb-separator">/</span><span class="breadcrumb-item active">Task order</span></div>`;
   }
   if (window.appState.viewMode === 'mixed') {
     const expandedNode = window.mockData.nodes.find((node) => node.id === window.appState.expandedNodeId);
-    return `<div class="canvas-breadcrumbs"><span class="breadcrumb-item active">Mixed Map</span>${expandedNode ? ` <span class="breadcrumb-separator">➔</span> <span class="breadcrumb-item active">${expandedNode.title || expandedNode.label}</span>` : ''}</div>`;
+    return `<div class="canvas-breadcrumbs"><span class="breadcrumb-item active">lineage_impact_map</span>${expandedNode ? ` <span class="breadcrumb-separator">-&gt;</span> <span class="breadcrumb-item active">${expandedNode.title || expandedNode.label}</span>` : ''}</div>`;
   }
-  return `<div class="canvas-breadcrumbs"><span class="breadcrumb-item active">Workbench Map</span></div>`;
+  return `<div class="canvas-breadcrumbs"><span class="breadcrumb-item active">SpecGraph map</span></div>`;
 }
 
 function drillDownToNode(node) {
@@ -2185,15 +2395,64 @@ function refreshWorkbenchContextDock() {
   dock.replaceWith(renderWorkbenchContextDock(getSelectedNode()));
 }
 
+function getWorkbenchSpaceControlsHTML() {
+  const state = getWorkbenchSpaceState();
+  const controls = [
+    {
+      id: 'toggle-workbench-max-canvas',
+      mode: 'max',
+      iconName: 'fit',
+      label: 'Max Canvas',
+      active: state.maxCanvas,
+      title: state.maxCanvas ? 'Restore Workbench panels' : 'Hide panels and maximize canvas',
+      pressed: state.maxCanvas,
+    },
+    {
+      id: 'toggle-workbench-rail',
+      mode: 'rail',
+      iconName: 'panelLeft',
+      label: 'Rail',
+      active: state.railCollapsed,
+      title: state.railCollapsed ? 'Show left navigation rail' : 'Hide left navigation rail',
+      pressed: state.railCollapsed,
+    },
+    {
+      id: 'toggle-workbench-explorer',
+      mode: 'explorer',
+      iconName: 'graph',
+      label: 'Explorer',
+      active: state.explorerCollapsed,
+      title: state.explorerCollapsed ? 'Show Object Outline explorer' : 'Hide Object Outline explorer',
+      pressed: state.explorerCollapsed,
+    },
+    {
+      id: 'toggle-workbench-inspector-panel',
+      mode: 'inspector',
+      iconName: 'panelRight',
+      label: 'Editor',
+      active: state.inspectorCollapsed,
+      title: state.inspectorCollapsed ? 'Show object editor panel' : 'Hide object editor panel',
+      pressed: state.inspectorCollapsed,
+    },
+  ];
+
+  return `<div class="canvas-space-controls" aria-label="Workbench space controls">
+    ${controls.map((control) => `<button class="canvas-support-btn canvas-space-btn${control.active ? ' active' : ''}" type="button" id="${control.id}" data-space-mode="${control.mode}" aria-pressed="${control.pressed}" aria-label="${control.title}" title="${control.title}">
+      ${icon(control.iconName)}<span>${control.label}</span>
+    </button>`).join('')}
+  </div>`;
+}
+
 function renderSpatialWorkbenchCanvas(canvas) {
   const board = getWorkbenchBoard();
   canvas.innerHTML = `
     <div class="spatial-canvas-head">
       <div class="spatial-canvas-title">
         ${getBreadcrumbsHTML()}
-        <span class="canvas-label">COCKPIT-MVP-015 / Spatial Board</span>
+        <span class="canvas-label">${window.appState.project.artifactId} / guided_flow</span>
       </div>
       <div class="canvas-toolbar spatial-canvas-toolbar">
+        ${getWorkbenchSpaceControlsHTML()}
         <div class="canvas-support-actions" aria-label="Workbench support panels">
           <button class="canvas-support-btn ${window.appState.activeWorkbenchPopover === 'palette' ? 'active' : ''}" type="button" id="toggle-workbench-palette" aria-expanded="${window.appState.activeWorkbenchPopover === 'palette'}" title="Show object types">
             ${icon('spark')}<span>Object types</span>
@@ -2203,9 +2462,9 @@ function renderSpatialWorkbenchCanvas(canvas) {
           </button>
         </div>
         <div class="canvas-view-mode-toggle">
-          <button class="view-mode-btn ${window.appState.viewMode === 'spatial' ? 'active' : ''}" type="button" id="toggle-view-spatial" title="Spatial Board">Board</button>
-          <button class="view-mode-btn ${window.appState.viewMode === 'mixed' ? 'active' : ''}" type="button" id="toggle-view-mixed" title="Mixed Map">Mixed</button>
-          <button class="view-mode-btn ${window.appState.viewMode === 'flat' ? 'active' : ''}" type="button" id="toggle-view-flat" title="Flat Sequential Flow">Flat</button>
+          <button class="view-mode-btn ${window.appState.viewMode === 'spatial' ? 'active' : ''}" type="button" id="toggle-view-spatial" title="guided_flow scenario lens">guided_flow</button>
+          <button class="view-mode-btn ${window.appState.viewMode === 'mixed' ? 'active' : ''}" type="button" id="toggle-view-mixed" title="lineage_impact_map scenario lens"><span>lineage_<wbr>impact_map</span></button>
+          <button class="view-mode-btn ${window.appState.viewMode === 'flat' ? 'active' : ''}" type="button" id="toggle-view-flat" title="control_plane scenario lens">control_plane</button>
         </div>
         <label class="focus-lens-control" for="focus-lens-select">
           <span>Lens</span>
@@ -2260,6 +2519,12 @@ function renderSpatialWorkbenchCanvas(canvas) {
       toggleWorkbenchPopover('context', canvas);
     });
   }
+  canvas.querySelectorAll('[data-space-mode]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      applyWorkbenchSpacePreset(button.dataset.spaceMode);
+    });
+  });
   bindFocusLensSelect(canvas);
   canvas.querySelector('#toggle-view-spatial').addEventListener('click', (event) => {
     event.stopPropagation();
@@ -2323,6 +2588,7 @@ function renderNodeCanvas() {
   canvas.innerHTML = `
     ${getBreadcrumbsHTML()}
     <div class="canvas-toolbar">
+      ${getWorkbenchSpaceControlsHTML()}
       <div class="canvas-support-actions" aria-label="Workbench support panels">
         <button class="canvas-support-btn ${window.appState.activeWorkbenchPopover === 'palette' ? 'active' : ''}" type="button" id="toggle-workbench-palette" aria-expanded="${window.appState.activeWorkbenchPopover === 'palette'}" title="Show object types">
           ${icon('spark')}<span>Object types</span>
@@ -2332,16 +2598,16 @@ function renderNodeCanvas() {
         </button>
       </div>
       <div class="canvas-view-mode-toggle">
-        <button class="view-mode-btn ${window.appState.viewMode === 'spatial' ? 'active' : ''}" type="button" id="toggle-view-spatial" title="Spatial Board">Board</button>
-        <button class="view-mode-btn ${window.appState.viewMode === 'mixed' ? 'active' : ''}" type="button" id="toggle-view-mixed" title="Mixed Map">Mixed Map</button>
-        <button class="view-mode-btn ${window.appState.viewMode === 'flat' ? 'active' : ''}" type="button" id="toggle-view-flat" title="Flat Sequential Flow">Flat Flow</button>
+        <button class="view-mode-btn ${window.appState.viewMode === 'spatial' ? 'active' : ''}" type="button" id="toggle-view-spatial" title="guided_flow scenario lens">guided_flow</button>
+        <button class="view-mode-btn ${window.appState.viewMode === 'mixed' ? 'active' : ''}" type="button" id="toggle-view-mixed" title="lineage_impact_map scenario lens"><span>lineage_<wbr>impact_map</span></button>
+        <button class="view-mode-btn ${window.appState.viewMode === 'flat' ? 'active' : ''}" type="button" id="toggle-view-flat" title="control_plane scenario lens">control_plane</button>
       </div>
       <label class="focus-lens-control" for="focus-lens-select">
         <span>Lens</span>
         <select id="focus-lens-select">${getFocusLensOptionsHTML()}</select>
       </label>
     </div>
-    <span class="canvas-label">COCKPIT-MVP-014</span>`;
+    <span class="canvas-label">${window.appState.project.artifactId}</span>`;
 
   const paletteToggle = canvas.querySelector('#toggle-workbench-palette');
   const contextToggle = canvas.querySelector('#toggle-workbench-context');
@@ -2357,6 +2623,12 @@ function renderNodeCanvas() {
       toggleWorkbenchPopover('context', canvas);
     });
   }
+  canvas.querySelectorAll('[data-space-mode]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      applyWorkbenchSpacePreset(button.dataset.spaceMode);
+    });
+  });
   bindFocusLensSelect(canvas);
   if (window.appState.activeWorkbenchPopover) {
     canvas.appendChild(renderWorkbenchPopover(window.appState.activeWorkbenchPopover));
@@ -2696,12 +2968,12 @@ function renderUtilityTray(selectedNode) {
 function renderAssistantPanel(selectedNode) {
   const transcript = window.mockData.assistantTranscript || [];
   const basketLabels = window.appState.context.map((item) => item.label);
-  return `<h4>Assistant notes</h4>
+  return `<h4>Static guide notes</h4>
     <div class="assistant-context-line">
       ${renderStatusChip('inspect', 'Local notes')}
       <span>${selectedNode ? `Selected: ${selectedNode.title || selectedNode.label}` : 'No node selected'}</span>
     </div>
-    <div class="chat-transcript" aria-label="Assistant transcript">
+    <div class="chat-transcript" aria-label="Static transcript">
       ${transcript.map((message) => `<div class="chat-message chat-message-${message.speaker}">
           <span>${message.speaker === 'user' ? 'User' : 'Assistant'}</span>
           <p>${message.text}</p>
@@ -2897,6 +3169,8 @@ function getStatusClass(status) {
     case 'needs-decision':
       return `status-${status}`;
     case 'inspect':
+    case 'preview-only':
+    case 'handoff-only':
       return 'status-inspect';
     case 'locked':
     case 'decision-locked':
@@ -2975,7 +3249,7 @@ function statusLabel(status) {
     case 'needs-decision':
       return 'Needs decision';
     case 'review-complete':
-      return 'Review complete';
+      return 'Inspect-only review loaded';
     case 'finding-open':
       return 'Finding open';
     case 'finding-resolved':
@@ -2997,8 +3271,9 @@ function statusLabel(status) {
       return 'Handoff ready';
     case 'handoff-blocked':
       return 'Handoff waiting';
+    case 'preview-only':
     case 'handoff-only':
-      return 'Handoff only';
+      return 'Preview only';
     case 'mock-preview':
       return 'Preview';
     case 'selected':
@@ -3246,13 +3521,14 @@ function renderSpecBuilder(container) {
 
   const btnHandoff = createElement('button', 'action-btn action-primary');
   btnHandoff.type = 'button';
-  btnHandoff.disabled = !window.appState.handoffReady;
+  btnHandoff.classList.toggle('is-gated', !window.appState.handoffReady);
+  btnHandoff.setAttribute('data-gate-state', window.appState.handoffReady ? 'ready' : 'blocked');
   btnHandoff.innerHTML = `${icon('handoff')}Prepare handoff`;
   btnHandoff.addEventListener('click', () => {
       if (window.appState.handoffReady) {
         showToast('Handoff preview is available locally. No files are written.', 'success');
       } else {
-        showToast('Prepare handoff is gated by local readiness items.', 'warning');
+        explainBlockedHandoff();
       }
   });
   actions.appendChild(btnHandoff);
@@ -3262,7 +3538,7 @@ function renderSpecBuilder(container) {
 function renderFieldStatus(field) {
   switch (field.status) {
     case 'ai-suggested':
-      return renderStatusChip('needs-answer', 'AI suggested');
+      return renderStatusChip('needs-answer', 'Mock suggestion');
     case 'locked':
       return renderStatusChip('locked', 'Locked');
     default:
@@ -3369,7 +3645,7 @@ function renderPreviewWireframe(type) {
       </svg>
       <div class="preview-wireframe-caption">
         <strong>${type}</strong>
-        <span>Static local preview / COCKPIT-MVP-014</span>
+        <span>Static local preview / ${window.appState.project.artifactId}</span>
       </div>
     </div>`;
 }
@@ -3695,7 +3971,7 @@ function renderTrace(container) {
 
 function getRuleEnforcement(ruleName) {
   const map = {
-    'Runtime mutation': ['rules', 'Rules matrix'],
+    'External/runtime side effects': ['rules', 'Rules matrix'],
     'Repo writes': ['preview', 'Handoff gating'],
     'Artifact drafting': ['spec-builder', 'Spec Builder'],
     'Dynamic UI': ['spec-builder', 'Spec-first flow'],
@@ -3727,7 +4003,7 @@ function renderRules(container) {
   renderPageHeader(container, {
     kicker: 'Governance',
     title: 'Rules & Scope',
-    subtitle: 'The safety model keeps runtime mutation, secrets, external actions, and repository writes outside this workspace.',
+    subtitle: 'The safety model blocks external/runtime side effects, secrets, external actions, and repository writes while allowing non-persistent browser UI state.',
     className: 'governance-header',
   });
 
@@ -3765,7 +4041,7 @@ function renderRules(container) {
   ps.innerHTML = `<h3>Protected surfaces</h3><p>${window.appState.protected.map((p) => p.label).join(', ')}</p>`;
   summaries.appendChild(ps);
   const gateSummary = createElement('section', 'panel');
-  gateSummary.innerHTML = '<h3>Review Gate Summary</h3><p>Runtime mutation is unavailable; repository changes stay outside this workspace; secret and external actions are excluded; agents can inspect only; Codex handoff is gated until ready.</p>';
+  gateSummary.innerHTML = '<h3>Review Gate Summary</h3><p>External/runtime side effects are blocked; browser-local UI state is non-persistent; repository changes stay outside this workspace; secret and external actions are excluded; agents can inspect only; Codex handoff is gated until ready.</p>';
   summaries.appendChild(gateSummary);
   container.appendChild(summaries);
 }

@@ -58,11 +58,11 @@ test.describe("GOAL-021 static MVP UX upgrade", () => {
     await expect(page.locator('[data-node-id="arch-1"]')).toHaveClass(/selected/);
     await expect(page.locator(".object-editor-panel")).toContainText("Governed UI Canvas Engine");
 
-    await page.locator("#focus-lens-select").selectOption("selected-trail");
+    await page.locator("#focus-lens-select").selectOption("lineage_impact_map");
     await expect(page.locator('[data-node-id="req-1"]')).toHaveClass(/trail-parent/);
     await expect(page.locator('[data-node-id="arch-1"]')).toHaveClass(/lens-match/);
 
-    await page.locator("#focus-lens-select").selectOption("open-work");
+    await page.locator("#focus-lens-select").selectOption("guided_flow");
     await expect(page.locator('[data-node-id="arch-2"]')).toHaveClass(/lens-match/);
 
     await page.getByRole("tab", { name: "Copilot" }).click();
